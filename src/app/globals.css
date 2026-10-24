@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  /* --font-inter / --font-arabic are set on <html> by next/font */
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui,
+    sans-serif;
+
+  /* HouseMedia brand: deep teal */
+  --color-brand-50: #effaf8;
+  --color-brand-100: #d6f1ec;
+  --color-brand-200: #aee2d9;
+  --color-brand-500: #1f8f80;
+  --color-brand-600: #157567;
+  --color-brand-700: #135e54;
+  --color-brand-900: #0d3a35;
+}
+
+/* Arabic text reads better with the Arabic typeface first and a little more line height. */
+html[lang="ar"] {
+  --font-sans: var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+html[lang="ar"] body {
+  line-height: 1.7;
+}
+
+body {
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+}

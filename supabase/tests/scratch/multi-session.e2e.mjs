@@ -1,0 +1,208 @@
+// HouseMedia CRM — multi-transaction and multi-session tests on a THROWAWAY Postgres container.
+//
+//   node supabase/tests/scratch/multi-session.e2e.mjs
+//
+// Some rules can only be tested with committed data in separate transactions (invitation expiry, concurrent
+// admin changes). Committed admins, invitations and the bootstrap record are permanent by design, so these
+// tests never touch the Supabase Local database. Instead they start a new container from the same Postgres
+// image with no network (--network none), apply every migration in supabase/migrations, run, and remove
+// the container in `finally`.
+//
+// The scratch database has no Auth server: auth.users rows are inserted directly, and the two columns that
+// GoTrue's own migrations add (email_confirmed_at, is_anonymous) are added first.
+
+import { startScratchDb } from "../lib/scratch-db.mjs";
+
+function trySql(query) {
+  try {
+    return { ok: true, out: sql(query) };
+  } catch (error) {
+    return { ok: false, err: String(error.stderr ?? error.message) };
+  }
+}
+
+let sql;
+let session;
+let stopScratch = () => true;
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(condition, what, timeoutMs = 20000) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (sql(`select (${condition})::text`) === "true") return true;
+    await pause(100);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+// True once session `app` is blocked on a lock.
+const blockedOnLock = (app) =>
+  `exists (select 1 from pg_stat_activity where application_name = '${app}' and wait_event_type = 'Lock')`;
+// True once session `app` has reached its pg_sleep (it holds whatever it locked before).
+const sleeping = (app) =>
+  `exists (select 1 from pg_stat_activity where application_name = '${app}' and query ilike '%pg_sleep%' and state = 'active')`;
+
+let count = 0;
+let failed = 0;
+function check(condition, description, detail) {
+  count += 1;
+  if (condition) {
+    console.log(`ok ${count} - ${description}`);
+  } else {
+    failed += 1;
+    console.log(`not ok ${count} - ${description}`);
+    if (detail !== undefined) console.log(`#   got: ${JSON.stringify(detail)}`);
+  }
+}
+
+const uid = (email) => `(select id from public.profiles where email = '${email}')`;
+const createUser = (email, confirmed) =>
+  sql(`insert into auth.users (id, aud, role, email, email_confirmed_at)
+       values (gen_random_uuid(), 'authenticated', 'authenticated', '${email}', ${confirmed ? "now()" : "null"})`);
+const confirm = (email) => `update auth.users set email_confirmed_at = now() where email = '${email}';`;
+const status = (email) => sql(`select status from public.profiles where email = '${email}'`);
+const activeAdmins = () =>
+  sql(`select string_agg(p.email, ',' order by p.email) from public.user_roles r join public.profiles p on p.id = r.user_id
+       where r.role = 'admin' and p.status = 'active'`);
+const makeActiveAdmin = (email) =>
+  sql(`update public.profiles set status = 'active' where email = '${email}' and status <> 'active';
+       insert into public.user_roles (user_id, role) values (${uid(email)}, 'admin') on conflict do nothing;`);
+
+try {
+  const scratch = await startScratchDb();
+  ({ sql, session } = scratch);
+  stopScratch = scratch.stop;
+  console.log(`# scratch container ${scratch.name}: applied ${scratch.migrations} migrations`);
+
+  // ---- Unsupported isolation levels ---------------------------------------------------------------------
+  createUser("owner@hm.test", true);
+  createUser("rival@hm.test", true);
+  for (const level of ["repeatable read", "serializable"]) {
+    const r = trySql(`begin isolation level ${level}; select private.bootstrap_first_admin('owner@hm.test'); commit;`);
+    check(!r.ok && r.err.includes("bootstrap_first_admin must run at READ COMMITTED isolation"),
+      `I1 bootstrap is refused at ${level.toUpperCase()}`, r);
+  }
+
+  // ---- Concurrent bootstrap ---------------------------------------------------------------------------
+  {
+    const first = session("boot-a", "begin; select private.bootstrap_first_admin('owner@hm.test'); select pg_sleep(6); commit;");
+    await waitFor(sleeping("boot-a"), "boot-a to hold the bootstrap lock");
+    const second = session("boot-b", "select private.bootstrap_first_admin('rival@hm.test');");
+    await waitFor(blockedOnLock("boot-b"), "boot-b to wait");
+    check(true, "R1 a concurrent bootstrap waits for the first one");
+    const [a, b] = await Promise.all([first, second]);
+    check(a.ok && !b.ok && b.stderr.includes("already been bootstrapped"),
+      "R1 exactly one concurrent bootstrap succeeds; the other is refused", { a: a.ok, b: b.stderr });
+    check(activeAdmins() === "owner@hm.test", "R1 only the first owner is admin", activeAdmins());
+  }
+
+  // Second admin, for the last-admin races.
+  createUser("admin2@hm.test", true);
+  makeActiveAdmin("admin2@hm.test");
+
+  for (const [level, statement] of [
+    ["repeatable read", `delete from public.user_roles where user_id = ${uid("admin2@hm.test")} and role = 'admin';`],
+    ["serializable", `update public.profiles set status = 'deactivated' where email = 'admin2@hm.test';`],
+  ]) {
+    const r = trySql(`begin isolation level ${level}; ${statement} commit;`);
+    check(!r.ok && r.err.includes("Administrator changes must run at READ COMMITTED isolation"),
+      `I2 removing an active admin is refused at ${level.toUpperCase()}`, r);
+  }
+  const rr = trySql(`begin isolation level repeatable read;
+    update public.profiles set full_name = 'Renamed' where email = 'admin2@hm.test'; commit;`);
+  check(rr.ok, "I3 changes that cannot remove an admin still work at REPEATABLE READ", rr);
+  check(activeAdmins() === "admin2@hm.test,owner@hm.test", "I3 both admins are still active", activeAdmins());
+
+  // ---- Concurrent last-admin changes ------------------------------------------------------------------
+  const races = [
+    ["R2 two admins deactivated concurrently",
+      `update public.profiles set status = 'deactivated' where email = 'owner@hm.test';`,
+      `update public.profiles set status = 'deactivated' where email = 'admin2@hm.test';`,
+      "Cannot deactivate the last active administrator"],
+    ["R3 two admin roles revoked concurrently",
+      `delete from public.user_roles where user_id = ${uid("owner@hm.test")} and role = 'admin';`,
+      `delete from public.user_roles where user_id = ${uid("admin2@hm.test")} and role = 'admin';`,
+      "Cannot remove the admin role from the last active administrator"],
+    ["R4 one admin deactivated while the other's role is revoked",
+      `update public.profiles set status = 'deactivated' where email = 'owner@hm.test';`,
+      `delete from public.user_roles where user_id = ${uid("admin2@hm.test")} and role = 'admin';`,
+      "Cannot remove the admin role from the last active administrator"],
+  ];
+  for (const [label, firstChange, secondChange, refusal] of races) {
+    makeActiveAdmin("owner@hm.test");
+    makeActiveAdmin("admin2@hm.test");
+    const first = session("race-a", `begin; ${firstChange} select pg_sleep(6); commit;`);
+    await waitFor(sleeping("race-a"), "race-a to hold the admin lock");
+    const second = session("race-b", secondChange);
+    await waitFor(blockedOnLock("race-b"), "race-b to wait");
+    const [a, b] = await Promise.all([first, second]);
+    check(a.ok && !b.ok && b.stderr.includes(refusal), `${label}: the second change waits, then is refused`,
+      { a: a.stderr || a.ok, b: b.stderr || b.ok });
+    check(activeAdmins() === "admin2@hm.test", `${label}: exactly one active admin remains`, activeAdmins());
+  }
+
+  // ---- Invitation acceptance vs. the inviter being deactivated ------------------------------------------
+  makeActiveAdmin("owner@hm.test");
+  sql(`insert into public.account_invitations (email, invited_by) values ('race1@hm.test', ${uid("owner@hm.test")});`);
+  createUser("race1@hm.test", false);
+  {
+    const deactivate = session("inv-a",
+      `begin; update public.profiles set status = 'deactivated' where email = 'owner@hm.test'; select pg_sleep(6); commit;`);
+    await waitFor(sleeping("inv-a"), "inv-a to hold the inviter row");
+    const accept = session("inv-b", confirm("race1@hm.test"));
+    await waitFor(blockedOnLock("inv-b"), "inv-b to wait");
+    const [a, b] = await Promise.all([deactivate, accept]);
+    check(a.ok && b.ok, "R5 acceptance waits for an in-flight deactivation of the inviter", { a: a.stderr, b: b.stderr });
+    check(status("race1@hm.test") === "pending", "R5 the inviter was deactivated first, so the invitee stays pending", status("race1@hm.test"));
+    check(sql(`select accepted_at is null from public.account_invitations where email = 'race1@hm.test'`) === "t",
+      "R5 the invitation stays open");
+  }
+
+  makeActiveAdmin("owner@hm.test");
+  sql(`insert into public.account_invitations (email, invited_by) values ('race2@hm.test', ${uid("owner@hm.test")});`);
+  createUser("race2@hm.test", false);
+  {
+    const accept = session("inv-c", `begin; ${confirm("race2@hm.test")} select pg_sleep(6); commit;`);
+    await waitFor(sleeping("inv-c"), "inv-c to hold the inviter row");
+    const deactivate = session("inv-d", `update public.profiles set status = 'deactivated' where email = 'owner@hm.test';`);
+    await waitFor(blockedOnLock("inv-d"), "inv-d to wait");
+    const [c, d] = await Promise.all([accept, deactivate]);
+    check(c.ok && d.ok, "R6 deactivating the inviter waits for an in-flight acceptance", { c: c.stderr, d: d.stderr });
+    check(status("race2@hm.test") === "active" && status("owner@hm.test") === "deactivated",
+      "R6 the acceptance completed while the inviter was active; the deactivation followed",
+      { invitee: status("race2@hm.test"), inviter: status("owner@hm.test") });
+  }
+
+  // ---- Expired invitations -------------------------------------------------------------------------
+  sql(`insert into public.account_invitations (email, invited_by, expires_at)
+       values ('expired@hm.test', ${uid("admin2@hm.test")}, now() + interval '1 second'),
+              ('valid@hm.test',   ${uid("admin2@hm.test")}, now() + interval '1 day');`);
+  sql("select pg_sleep(1.5);");
+  createUser("expired@hm.test", false);
+  createUser("valid@hm.test", false);
+  check(sql(`select invited_by is null from public.profiles where email = 'expired@hm.test'`) === "t",
+    "E1 an expired invitation is not recorded as the new account's inviter");
+  sql(confirm("expired@hm.test") + confirm("valid@hm.test"));
+  check(status("expired@hm.test") === "pending", "E2 confirming against an expired invitation leaves the account pending", status("expired@hm.test"));
+  check(status("valid@hm.test") === "active", "E2 control: a valid invitation still activates", status("valid@hm.test"));
+  check(sql(`select accepted_at is null from public.account_invitations where email = 'expired@hm.test'`) === "t",
+    "E3 the expired invitation is not accepted");
+
+  const reinvite = trySql(`insert into public.account_invitations (email, invited_by) values ('expired@hm.test', ${uid("admin2@hm.test")});`);
+  check(!reinvite.ok && reinvite.err.includes("account_invitations_one_open_per_email"),
+    "E4 an expired but unrevoked invitation still blocks a new one for the same email", reinvite);
+  const revoke = trySql(`update public.account_invitations set revoked_at = now() where email = 'expired@hm.test';
+    insert into public.account_invitations (email, invited_by) values ('expired@hm.test', ${uid("admin2@hm.test")});`);
+  check(revoke.ok, "E4 after revoking it, the email can be invited again", revoke);
+} catch (error) {
+  failed += 1;
+  console.log(`not ok - harness error: ${error.message}`);
+} finally {
+  check(stopScratch(), "Z the scratch container was removed");
+  console.log(`1..${count}`);
+  if (failed) {
+    console.log(`# failed ${failed}`);
+    process.exitCode = 1;
+  }
+}
