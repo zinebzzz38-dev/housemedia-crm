@@ -34,15 +34,48 @@ export const projectStatusTone: Record<ProjectStatus, BadgeTone> = {
 };
 
 /** Task actions offered in the UI. The database guard enforces the same rules (design 08 §4.2). */
-export type TaskAction = "start" | "submit";
+export type TaskAction =
+  | "start" | "resume" | "submit"
+  | "send_to_client" | "approve_without_client" | "request_changes"
+  | "client_approved" | "client_changes"
+  | "deliver" | "correct_link" | "reopen" | "cancel";
+
+export const OPEN_STATUSES: TaskStatus[] = OPEN_TASK_STATUSES;
 
 export function availableTaskActions(status: TaskStatus, role: { isManager: boolean; isOwner: boolean }): TaskAction[] {
+  const actions: TaskAction[] = [];
   const actor = role.isManager || role.isOwner;
-  if (!actor) return [];
-  if (status === "todo") return ["start"];
-  if (status === "in_progress") return ["submit"];
-  return [];
+  if (actor) {
+    if (status === "todo") actions.push("start");
+    if (status === "changes_requested") actions.push("resume");
+    if (status === "in_progress") actions.push("submit");
+    if (status === "approved") actions.push("deliver");
+    if (status === "delivered") actions.push("correct_link");
+  }
+  if (role.isManager) {
+    if (status === "internal_review") actions.push("send_to_client", "approve_without_client", "request_changes");
+    if (status === "client_review") actions.push("client_approved", "client_changes");
+    if (status === "approved" || status === "delivered") actions.push("reopen");
+    if (OPEN_TASK_STATUSES.includes(status)) actions.push("cancel");
+  }
+  return actions;
 }
+
+/** Inputs each action needs (the database requires the same ones). */
+export const ACTION_INPUTS: Record<TaskAction, { note?: "required" | "optional"; url?: boolean; source?: boolean; confirm?: boolean }> = {
+  start: {},
+  resume: {},
+  submit: { note: "optional" },
+  send_to_client: { note: "optional" },
+  approve_without_client: { note: "optional" },
+  request_changes: { note: "required" },
+  client_approved: { note: "required" },
+  client_changes: { note: "required" },
+  deliver: { url: true, note: "optional" },
+  correct_link: { url: true, note: "required" },
+  reopen: { note: "required", source: true, confirm: true },
+  cancel: { note: "required", confirm: true },
+};
 
 /** A `date` column ("2030-02-20") as a Date at noon UTC, so it shows the same calendar day in every time zone. */
 export function dateOnly(value: string): Date {

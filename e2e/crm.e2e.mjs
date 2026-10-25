@@ -328,6 +328,51 @@ try {
   await member.reload();
   check(await appears(member.getByText("Waiting for the administrator's review.")), "D2h the task page shows who acts next");
 
+  // ---- D-3 Review, client approval and delivery ------------------------------------------------------
+  const taskStatus = () => sql(`select status from public.tasks where id = ${lit(taskId)}`);
+  const waitStatus = async (expected) => {
+    for (let i = 0; i < 30 && taskStatus() !== expected; i += 1) await new Promise((r) => setTimeout(r, 500));
+    return taskStatus() === expected;
+  };
+  const taskUrl = `${BASE}/en/tasks/${taskId}`;
+  await admin.goto(taskUrl);
+  await admin.fill("#note-request_changes", "Use the villa photo as the background");
+  await admin.getByRole("button", { name: "Request changes" }).click();
+  check(await waitStatus("changes_requested"), "D3a the admin requests internal changes with a note");
+  await member.reload();
+  check(await appears(member.getByText("Changes requested · Internal").first()) && await appears(member.getByText("Use the villa photo as the background").first()),
+    "D3b the member sees the change request and its source");
+  await member.fill("#blocked-reason", "Waiting for the villa photo");
+  await member.getByRole("button", { name: "Mark as blocked" }).click();
+  check(await appears(member.getByText("Blocked: Waiting for the villa photo")), "D3c the member marks the task blocked and the reason is shown");
+  await member.getByRole("button", { name: "Clear blocker" }).click();
+  check(await appears(member.getByText("Blocker cleared.")) && sql(`select coalesce(blocked_reason, '-') from public.tasks where id = ${lit(taskId)}`) === "-",
+    "D3d the member clears the blocker");
+  await member.getByRole("button", { name: "Resume work" }).click();
+  await appears(member.getByRole("button", { name: "Submit for review" }));
+  await member.getByRole("button", { name: "Submit for review" }).click();
+  check(await waitStatus("internal_review"), "D3e the member resumes and resubmits");
+
+  await admin.reload();
+  await admin.getByRole("button", { name: "Approve and send to client" }).click();
+  check(await waitStatus("client_review"), "D3f the admin approves internally and sends it to the client");
+  await admin.reload();
+  await admin.fill("#note-client_approved", "Approved by Noura on WhatsApp");
+  await admin.getByRole("button", { name: "Record client approval" }).click();
+  check(await waitStatus("approved"), "D3g the admin records the client's approval");
+
+  await member.reload();
+  await member.fill("#url-deliver", "not a link");
+  check(await member.locator("#url-deliver").evaluate((el) => !el.checkValidity()), "D3h an invalid final link is refused by the form");
+  await member.fill("#url-deliver", `https://drive.example/${tag}/final.png`);
+  await member.getByRole("button", { name: "Mark delivered" }).click();
+  check(await waitStatus("delivered"), "D3i the member delivers with the final link");
+  await member.reload();
+  check(await appears(member.getByRole("link", { name: new RegExp(`drive.example/${tag}/final.png`) }).first()), "D3j the final link is shown on the task");
+  check(await member.getByRole("button", { name: "Reopen" }).count() === 0, "D3k the member is not offered reopen");
+  await admin.reload();
+  check(await appears(admin.getByRole("button", { name: "Reopen" })), "D3l the admin is offered reopen on a delivered task");
+
   // ---- Deactivation ----------------------------------------------------------------------------------
   // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the
   // e2e test admin alongside the real one it cannot be reproduced here. The rule is covered by pgTAP E1–E3 and the

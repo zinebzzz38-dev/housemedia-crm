@@ -125,7 +125,18 @@
     "taskNotFound": "The task was not found, or you don't have access to it.",
     "taskOwnerOnly": "Only the task owner or an administrator can do this.",
     "linkEditNotAllowed": "Links cannot be edited. Remove the link and add a new one.",
-    "linkAlreadyRemoved": "This link was already removed."
+    "linkAlreadyRemoved": "This link was already removed.",
+    "reviewAdminOnly": "Only administrators can review tasks and record client decisions.",
+    "feedbackNoteRequired": "Add a note: describe the changes, or who approved and how.",
+    "deliverNeedsApproval": "Only an approved task can be delivered.",
+    "finalLinkInvalid": "Enter a valid final link (starting with http:// or https://).",
+    "finalLinkSame": "The new final link is the same as the current one.",
+    "finalLinkReasonRequired": "Give a reason for correcting the final link.",
+    "finalLinkOnlyDelivered": "The final link can only be corrected on a delivered task.",
+    "reopenNotAllowedTask": "Only an administrator can reopen an approved or delivered task, with a reason.",
+    "cancelNotAllowed": "Only an administrator can cancel a task, with a reason.",
+    "blockerNotAllowed": "Only an open task can be marked blocked or unblocked.",
+    "blockerReasonRequired": "Say what the task is waiting for."
   },
   "Feedback": {
     "stageChanged": "Stage updated.",
@@ -152,7 +163,9 @@
     "taskUpdated": "Task updated.",
     "linkAdded": "Link added.",
     "linkRemoved": "Link removed.",
-    "commentAdded": "Comment added."
+    "commentAdded": "Comment added.",
+    "blockerSet": "Task marked as blocked.",
+    "blockerCleared": "Blocker cleared."
   },
   "Dashboard": {
     "title": "Dashboard",
@@ -644,7 +657,17 @@
     "readOnly": "You can view this task.",
     "actions": {
       "start": "Start working",
-      "submit": "Submit for review"
+      "submit": "Submit for review",
+      "resume": "Resume work",
+      "send_to_client": "Approve and send to client",
+      "approve_without_client": "Approve (no client review needed)",
+      "request_changes": "Request changes",
+      "client_approved": "Record client approval",
+      "client_changes": "Record client changes",
+      "deliver": "Mark delivered",
+      "correct_link": "Correct final link",
+      "reopen": "Reopen",
+      "cancel": "Cancel task"
     },
     "waiting": {
       "todo": "Waiting to be started.",
@@ -664,7 +687,10 @@
       "brief": "Brief",
       "linkKind": "Type",
       "linkLabel": "Label",
-      "linkUrl": "Link"
+      "linkUrl": "Link",
+      "source": "Requested by",
+      "finalUrl": "Final file link",
+      "blockedReason": "Waiting for"
     },
     "kinds": {
       "script": "Script",
@@ -700,7 +726,42 @@
       "delivery_link_changed": "corrected the final link",
       "reopened": "reopened it",
       "blocked": "marked it blocked",
-      "unblocked": "cleared the blocker"
+      "unblocked": "cleared the blocker",
+      "approvedWithoutClient": "approved it (no client review needed)",
+      "sentToClient": "approved it internally and sent it to the client",
+      "changesRequestedFrom": "recorded changes requested ({source})",
+      "reopenedFrom": "reopened it ({source})"
+    },
+    "chooseSource": "Choose",
+    "sources": {
+      "internal": "Internal",
+      "client": "Client"
+    },
+    "changesFrom": "Changes requested · {source}",
+    "latestFeedback": "Latest feedback ({source}):",
+    "blockedBecause": "Blocked: {reason}",
+    "finalFile": "Final file",
+    "previousDeliveryOnly": "Previous delivery — the task was reopened and will be delivered again.",
+    "finalLinkHistory": "Final link history ({count})",
+    "blocker": "Blocker",
+    "clearBlocker": "Clear blocker",
+    "markBlocked": "Mark as blocked",
+    "blockerHint": "For example: waiting for property photos from the client.",
+    "noteLabels": {
+      "submit": "Note for the reviewer (optional)",
+      "send_to_client": "Note (optional)",
+      "approve_without_client": "Note (optional)",
+      "request_changes": "What should change?",
+      "client_approved": "Who approved and how?",
+      "client_changes": "What did the client ask for?",
+      "deliver": "Delivery note (optional)",
+      "correct_link": "Why is the link changing?",
+      "reopen": "Why is it being reopened?",
+      "cancel": "Why is it being cancelled?"
+    },
+    "confirm": {
+      "reopen": "Reopen this task?",
+      "cancel": "Cancel this task?"
     }
   }
 }

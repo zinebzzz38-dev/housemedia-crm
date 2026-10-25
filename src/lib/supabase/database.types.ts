@@ -433,7 +433,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "change_lead_stage":
+            "cancel_task":
+{ Args: { "reason": string,"task": string }; Returns: undefined
+                           },
+"change_lead_stage":
 { Args: { "lead": string,"new_stage": Database["public"]['Enums']["lead_stage"],"note"?: string }; Returns: undefined
                            },
 "convert_lead_to_client":
@@ -441,10 +444,28 @@ isOneToOne: false
               "client_id": string,"created": boolean
             }[]
                            },
+"deliver_task":
+{ Args: { "note"?: string,"task": string,"url": string }; Returns: undefined
+                           },
 "lead_stage_counts":
 { Args: { "include_archived"?: boolean }; Returns: {
               "stage": Database["public"]['Enums']["lead_stage"],"total": number
             }[]
+                           },
+"record_client_decision":
+{ Args: { "decision": string,"note": string,"task": string }; Returns: undefined
+                           },
+"reopen_task":
+{ Args: { "reason": string,"source": Database["public"]['Enums']["feedback_source"],"task": string }; Returns: undefined
+                           },
+"review_task":
+{ Args: { "decision": string,"note"?: string,"task": string }; Returns: undefined
+                           },
+"set_delivery_link":
+{ Args: { "reason": string,"task": string,"url": string }; Returns: undefined
+                           },
+"set_task_blocked":
+{ Args: { "reason": string,"task": string }; Returns: undefined
                            },
 "start_task":
 { Args: { "task": string }; Returns: undefined

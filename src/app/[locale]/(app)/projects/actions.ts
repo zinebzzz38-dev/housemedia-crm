@@ -124,18 +124,57 @@ export async function updateTask(_prev: ActionState, form: FormData): Promise<Ac
 export async function runTaskAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   await requireActiveUser();
   const taskId = id(form, "task_id");
-  const action = text(form, "action", 20);
+  const action = text(form, "action", 30);
   if (!taskId || !action) return { error: "invalidInput" };
   const note = text(form, "note", 5000) ?? undefined;
+  const url = text(form, "url", 2000) ?? "";
+  const source = oneOf(text(form, "source"), ["internal", "client"] as const);
+
+  // Inputs the database requires are checked here first so the form can point at the field.
+  const needsNote = ["request_changes", "client_approved", "client_changes", "correct_link", "reopen", "cancel"].includes(action);
+  if (needsNote && !note) return { fieldErrors: { note: "required" } };
+  if ((action === "deliver" || action === "correct_link") && !isHttpUrl(url)) return { fieldErrors: { url: "urlInvalid" } };
+  if (action === "reopen" && !source) return { fieldErrors: { source: "required" } };
 
   const supabase = await createClient();
-  const { error } =
-    action === "start" ? await supabase.rpc("start_task", { task: taskId })
-    : action === "submit" ? await supabase.rpc("submit_task", { task: taskId, note })
-    : { error: { message: "unknown action", code: "22023" } };
+  const call = () => {
+    switch (action) {
+      case "start":
+      case "resume": return supabase.rpc("start_task", { task: taskId });
+      case "submit": return supabase.rpc("submit_task", { task: taskId, note });
+      case "send_to_client": return supabase.rpc("review_task", { task: taskId, decision: "send_to_client", note });
+      case "approve_without_client": return supabase.rpc("review_task", { task: taskId, decision: "approve_without_client", note });
+      case "request_changes": return supabase.rpc("review_task", { task: taskId, decision: "request_changes", note });
+      case "client_approved": return supabase.rpc("record_client_decision", { task: taskId, decision: "approved", note: note! });
+      case "client_changes": return supabase.rpc("record_client_decision", { task: taskId, decision: "changes_requested", note: note! });
+      case "deliver": return supabase.rpc("deliver_task", { task: taskId, url, note });
+      case "correct_link": return supabase.rpc("set_delivery_link", { task: taskId, url, reason: note! });
+      case "reopen": return supabase.rpc("reopen_task", { task: taskId, source: source!, reason: note! });
+      case "cancel": return supabase.rpc("cancel_task", { task: taskId, reason: note! });
+      default: return null;
+    }
+  };
+  const request = call();
+  if (!request) return { error: "invalidInput" };
+  const { error } = await request;
   if (error) return { error: dbErrorKey(error) };
   refresh();
   return { ok: true, message: "taskUpdated" };
+}
+
+export async function setTaskBlocked(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireActiveUser();
+  const taskId = id(form, "task_id");
+  if (!taskId) return { error: "invalidInput" };
+  const clear = form.get("clear") === "1";
+  const reason = text(form, "reason", 500);
+  if (!clear && !reason) return { fieldErrors: { reason: "required" } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_task_blocked", { task: taskId, reason: clear ? "" : reason! });
+  if (error) return { error: dbErrorKey(error) };
+  refresh();
+  return { ok: true, message: clear ? "blockerCleared" : "blockerSet" };
 }
 
 export async function addTaskLink(_prev: ActionState, form: FormData): Promise<ActionState> {

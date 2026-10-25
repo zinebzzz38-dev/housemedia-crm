@@ -125,7 +125,18 @@
     "taskNotFound": "المهمة غير موجودة أو ليست لديك صلاحية الوصول إليها.",
     "taskOwnerOnly": "يمكن لصاحب المهمة أو المسؤول فقط القيام بذلك.",
     "linkEditNotAllowed": "لا يمكن تعديل الروابط. احذف الرابط وأضف رابطاً جديداً.",
-    "linkAlreadyRemoved": "تمت إزالة هذا الرابط بالفعل."
+    "linkAlreadyRemoved": "تمت إزالة هذا الرابط بالفعل.",
+    "reviewAdminOnly": "يمكن للمسؤولين فقط مراجعة المهام وتسجيل قرارات العملاء.",
+    "feedbackNoteRequired": "أضف ملاحظة: صف التعديلات، أو من وافق وكيف.",
+    "deliverNeedsApproval": "لا يمكن تسليم المهمة إلا بعد اعتمادها.",
+    "finalLinkInvalid": "أدخل رابطاً نهائياً صالحاً (يبدأ بـ http:// أو https://).",
+    "finalLinkSame": "الرابط النهائي الجديد مطابق للحالي.",
+    "finalLinkReasonRequired": "اذكر سبب تصحيح الرابط النهائي.",
+    "finalLinkOnlyDelivered": "لا يمكن تصحيح الرابط النهائي إلا لمهمة تم تسليمها.",
+    "reopenNotAllowedTask": "يمكن للمسؤول فقط إعادة فتح مهمة معتمدة أو مسلّمة، مع ذكر السبب.",
+    "cancelNotAllowed": "يمكن للمسؤول فقط إلغاء مهمة، مع ذكر السبب.",
+    "blockerNotAllowed": "يمكن وضع علامة التوقف أو إزالتها للمهام المفتوحة فقط.",
+    "blockerReasonRequired": "اذكر ما تنتظره المهمة."
   },
   "Feedback": {
     "stageChanged": "تم تحديث المرحلة.",
@@ -152,7 +163,9 @@
     "taskUpdated": "تم تحديث المهمة.",
     "linkAdded": "تمت إضافة الرابط.",
     "linkRemoved": "تمت إزالة الرابط.",
-    "commentAdded": "تمت إضافة التعليق."
+    "commentAdded": "تمت إضافة التعليق.",
+    "blockerSet": "تم وضع علامة التوقف على المهمة.",
+    "blockerCleared": "تمت إزالة التوقف."
   },
   "Dashboard": {
     "title": "لوحة التحكم",
@@ -644,7 +657,17 @@
     "readOnly": "يمكنك عرض هذه المهمة.",
     "actions": {
       "start": "بدء العمل",
-      "submit": "إرسال للمراجعة"
+      "submit": "إرسال للمراجعة",
+      "resume": "استئناف العمل",
+      "send_to_client": "اعتماد وإرسال للعميل",
+      "approve_without_client": "اعتماد (لا حاجة لمراجعة العميل)",
+      "request_changes": "طلب تعديلات",
+      "client_approved": "تسجيل موافقة العميل",
+      "client_changes": "تسجيل تعديلات العميل",
+      "deliver": "تسجيل التسليم",
+      "correct_link": "تصحيح الرابط النهائي",
+      "reopen": "إعادة فتح",
+      "cancel": "إلغاء المهمة"
     },
     "waiting": {
       "todo": "بانتظار البدء.",
@@ -664,7 +687,10 @@
       "brief": "الملخص",
       "linkKind": "النوع",
       "linkLabel": "الوصف",
-      "linkUrl": "الرابط"
+      "linkUrl": "الرابط",
+      "source": "مطلوب من",
+      "finalUrl": "رابط الملف النهائي",
+      "blockedReason": "بانتظار"
     },
     "kinds": {
       "script": "نص",
@@ -700,7 +726,42 @@
       "delivery_link_changed": "صحّح الرابط النهائي",
       "reopened": "أعاد فتحها",
       "blocked": "وضع عليها علامة توقف",
-      "unblocked": "أزال التوقف"
+      "unblocked": "أزال التوقف",
+      "approvedWithoutClient": "اعتمدها (لا حاجة لمراجعة العميل)",
+      "sentToClient": "اعتمدها داخلياً وأرسلها للعميل",
+      "changesRequestedFrom": "سجّل طلب تعديلات ({source})",
+      "reopenedFrom": "أعاد فتحها ({source})"
+    },
+    "chooseSource": "اختر",
+    "sources": {
+      "internal": "داخلي",
+      "client": "العميل"
+    },
+    "changesFrom": "مطلوب تعديلات · {source}",
+    "latestFeedback": "آخر ملاحظة ({source}):",
+    "blockedBecause": "متوقفة: {reason}",
+    "finalFile": "الملف النهائي",
+    "previousDeliveryOnly": "تسليم سابق — أُعيد فتح المهمة وسيتم تسليمها مجدداً.",
+    "finalLinkHistory": "سجل الروابط النهائية ({count})",
+    "blocker": "التوقف",
+    "clearBlocker": "إزالة التوقف",
+    "markBlocked": "وضع علامة توقف",
+    "blockerHint": "مثال: بانتظار صور العقار من العميل.",
+    "noteLabels": {
+      "submit": "ملاحظة للمراجع (اختيارية)",
+      "send_to_client": "ملاحظة (اختيارية)",
+      "approve_without_client": "ملاحظة (اختيارية)",
+      "request_changes": "ما الذي يجب تعديله؟",
+      "client_approved": "من وافق وكيف؟",
+      "client_changes": "ماذا طلب العميل؟",
+      "deliver": "ملاحظة التسليم (اختيارية)",
+      "correct_link": "لماذا يتغير الرابط؟",
+      "reopen": "لماذا تُعاد فتحها؟",
+      "cancel": "لماذا تُلغى؟"
+    },
+    "confirm": {
+      "reopen": "إعادة فتح هذه المهمة؟",
+      "cancel": "إلغاء هذه المهمة؟"
     }
   }
 }

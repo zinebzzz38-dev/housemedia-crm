@@ -40,6 +40,17 @@ const BY_MESSAGE: [RegExp, string][] = [
   [/Only the task owner or an administrator/i, "taskOwnerOnly"],
   [/Links cannot be edited/i, "linkEditNotAllowed"],
   [/link was already removed/i, "linkAlreadyRemoved"],
+  [/Only administrators can (review tasks|record the client)/i, "reviewAdminOnly"],
+  [/Describe the changes|Record who decided/i, "feedbackNoteRequired"],
+  [/Only an approved task can be delivered/i, "deliverNeedsApproval"],
+  [/valid final link/i, "finalLinkInvalid"],
+  [/same as the current one/i, "finalLinkSame"],
+  [/reason for correcting the final link/i, "finalLinkReasonRequired"],
+  [/only be corrected on a delivered task/i, "finalLinkOnlyDelivered"],
+  [/reopen tasks|can be reopened|say whether the request/i, "reopenNotAllowedTask"],
+  [/cancel tasks|reason for cancelling/i, "cancelNotAllowed"],
+  [/marked blocked or unblocked/i, "blockerNotAllowed"],
+  [/what the task is waiting for/i, "blockerReasonRequired"],
 ];
 
 export function dbErrorKey(error: DbError): string {

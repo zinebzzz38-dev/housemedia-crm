@@ -150,6 +150,56 @@ try {
   check(!comment.error && Boolean(fakeEvent.error), "D2.14 the owner may comment but cannot write system events", fakeEvent.error?.message);
   const editEvent = await admin.from("task_events").update({ body: "edited" }).eq("task_id", taskId);
   check(Boolean(editEvent.error), "D2.15 history cannot be edited through the API", editEvent.error?.message);
+
+  // ---- D-3: review, approval and delivery through the real API ----------------------------------------
+  const state = () => localSql(`select status || '|' || coalesce(changes_source::text, '-') || '|' || coalesce(delivery_url, '-') || '|' ||
+    (select count(*) from public.task_events e where e.task_id = t.id) from public.tasks t where id = ${lit(taskId)}`);
+  const ownerReview = await member.rpc("review_task", { task: taskId, decision: "approve_without_client" });
+  check(ownerReview.error?.code === "42501", "D3.1 the owner cannot approve their own work", ownerReview.error?.message);
+  const changes = await admin.rpc("review_task", { task: taskId, decision: "request_changes", note: "Bigger logo" });
+  check(!changes.error && state().startsWith("changes_requested|internal|"), "D3.2 the manager requests internal changes", changes.error?.message ?? state());
+  await member.rpc("start_task", { task: taskId });
+  await member.rpc("submit_task", { task: taskId });
+  await admin.rpc("review_task", { task: taskId, decision: "send_to_client" });
+  const noNote = await admin.rpc("record_client_decision", { task: taskId, decision: "approved", note: "" });
+  check(noNote.error?.code === "23514", "D3.3 a client decision needs a note", noNote.error?.message);
+  const approved = await admin.rpc("record_client_decision", { task: taskId, decision: "approved", note: "Approved by phone" });
+  check(!approved.error && state().startsWith("approved|-|-|"), "D3.4 the manager records the client's approval", approved.error?.message ?? state());
+
+  const before = state();
+  const badUrl = await member.rpc("deliver_task", { task: taskId, url: "javascript:alert(1)" });
+  check(badUrl.error?.code === "23514" && state() === before, "D3.5 an invalid final link is refused and nothing changes", badUrl.error?.message);
+  const strangerDeliver = await strategist.rpc("deliver_task", { task: taskId, url: "https://drive.example/x" });
+  check(strangerDeliver.error?.code === "P0002" && state() === before, "D3.6 someone else cannot deliver", strangerDeliver.error?.message);
+  const delivered = await member.rpc("deliver_task", { task: taskId, url: "https://drive.example/final" });
+  check(!delivered.error && state().startsWith("delivered|-|https://drive.example/final|"), "D3.7 the owner delivers with a valid final link", delivered.error?.message ?? state());
+
+  const afterDelivery = state();
+  const patchUrl = await member.from("tasks").update({ delivery_url: "https://evil.example" }).eq("id", taskId).select("id");
+  const managerPatchUrl = await admin.from("tasks").update({ delivery_url: "https://evil.example" }).eq("id", taskId).select("id");
+  check(patchUrl.error?.code === "42501" && managerPatchUrl.error?.code === "42501" && state() === afterDelivery,
+    "D3.8 a direct PATCH of the final link is refused for owner and manager; link and history unchanged", [patchUrl.error?.message, state()]);
+  const noReason = await member.rpc("set_delivery_link", { task: taskId, url: "https://drive.example/final-2", reason: "" });
+  check(noReason.error?.code === "23514" && state() === afterDelivery, "D3.9 a correction without a reason is refused", noReason.error?.message);
+  const corrected = await member.rpc("set_delivery_link", { task: taskId, url: "https://drive.example/final-2", reason: "Wrong file" });
+  check(!corrected.error && localSql(`select details ->> 'from_url' || ' > ' || (details ->> 'to_url') || ' | ' || body from public.task_events
+    where task_id = ${lit(taskId)} and kind = 'delivery_link_changed'`) === "https://drive.example/final > https://drive.example/final-2 | Wrong file",
+    "D3.10 a correction records old link, new link and reason", corrected.error?.message);
+
+  const ownerReopen = await member.rpc("reopen_task", { task: taskId, source: "client", reason: "Typo" });
+  check(ownerReopen.error?.code === "42501", "D3.11 the owner cannot reopen", ownerReopen.error?.message);
+  const reopened = await admin.rpc("reopen_task", { task: taskId, source: "client", reason: "Typo found after publishing" });
+  check(!reopened.error && state().startsWith("changes_requested|client|https://drive.example/final-2|"), "D3.12 the manager reopens (client); previous link kept", reopened.error?.message ?? state());
+  check(localSql(`select count(*) from public.task_events where task_id = ${lit(taskId)} and kind in ('client_approved', 'delivered', 'delivery_link_changed')`) === "3",
+    "D3.13 earlier approval, delivery and correction history is preserved");
+  const blocked = await member.rpc("set_task_blocked", { task: taskId, reason: "Waiting for new photos" });
+  const unblocked = await member.rpc("set_task_blocked", { task: taskId, reason: "" });
+  check(!blocked.error && !unblocked.error && localSql(`select string_agg(kind::text, ',' order by id) from public.task_events where task_id = ${lit(taskId)} and kind in ('blocked','unblocked')`) === "blocked,unblocked",
+    "D3.14 the owner sets and clears a blocker, both recorded", [blocked.error?.message, unblocked.error?.message]);
+  const cancelByOwner = await member.rpc("cancel_task", { task: taskId, reason: "x" });
+  const cancelled = await admin.rpc("cancel_task", { task: taskId, reason: "Client cancelled the campaign" });
+  check(cancelByOwner.error?.code === "42501" && !cancelled.error && state().startsWith("cancelled|"), "D3.15 only the manager cancels, with a reason",
+    [cancelByOwner.error?.message, cancelled.error?.message]);
 } catch (error) {
   failed += 1;
   console.log(`not ok - harness error: ${error.message}`);
