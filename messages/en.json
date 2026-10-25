@@ -605,7 +605,8 @@
       "active": "Active",
       "paused": "Paused",
       "former": "Former"
-    }
+    },
+    "truncated": "Showing the first {shown} of {total} clients (A–Z). Search by name to find the others."
   },
   "Projects": {
     "title": "Projects",

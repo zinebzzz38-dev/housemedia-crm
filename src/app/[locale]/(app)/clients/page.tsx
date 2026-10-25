@@ -28,6 +28,9 @@ export default async function ClientsPage({ searchParams }: PageProps<"/[locale]
   );
 }
 
+// Display limit; the list says when it is cut and search finds the rest.
+const LIST_LIMIT = 200;
+
 async function ClientList({ searchParams }: { searchParams: PageProps<"/[locale]/clients">["searchParams"] }) {
   await connection();
   const [user, params, supabase, t, locale] = await Promise.all([
@@ -42,11 +45,11 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/[locale]
   const archived = params.archived === "1";
 
   // RLS returns every client to a manager and, from D-2 on, only their clients to a team member.
-  let query = supabase.from("clients").select("id, name, city, country_code, status, archived_at, source_lead_id").order("name").limit(200);
+  let query = supabase.from("clients").select("id, name, city, country_code, status, archived_at, source_lead_id", { count: "exact" }).order("name").limit(LIST_LIMIT);
   query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   if (q) query = query.ilike("name", likePattern(q));
   if (status) query = query.eq("status", status);
-  const { data, error } = await query;
+  const { data, error, count } = await query;
   const rows = data ?? [];
 
   return (
@@ -99,6 +102,9 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/[locale]
             </li>
           ))}
         </ul>
+      )}
+      {!error && count !== null && count > rows.length && (
+        <p className="mt-3 text-xs text-slate-500">{t("truncated", { shown: rows.length, total: count })}</p>
       )}
     </>
   );

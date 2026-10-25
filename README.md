@@ -14,6 +14,11 @@ Internal CRM for HouseMedia: lead management, outreach tracking, follow-ups, and
 
 Everything has been verified against **Supabase Local** only. Nothing has been pushed to the remote project.
 
+**Releasing:** start with [docs/release/RELEASE_CHECKLIST.md](docs/release/RELEASE_CHECKLIST.md). The release package also
+contains the [readiness report](docs/release/PRODUCTION_READINESS_REPORT.md), [deployment runbook](docs/release/DEPLOYMENT_RUNBOOK.md),
+[environment configuration](docs/release/ENVIRONMENT_CONFIGURATION.md), [backup and recovery](docs/release/BACKUP_AND_RECOVERY.md)
+and the [team guide](docs/release/TEAM_USER_GUIDE.md).
+
 ## Requirements
 
 - Node.js 20 or newer (developed on Node 24), npm
@@ -67,10 +72,13 @@ acts as the signed-in user under RLS) and `admin.ts` (server-only, used solely t
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types and run the TypeScript compiler |
 | `npm run test:db` | pgTAP suites (`supabase/tests/database`) on a throwaway Postgres container with all migrations |
+| `npm run test:db:upgrade` | Upgrade of a populated pre-delivery database to the delivery migrations, plus a rollback rehearsal (throwaway containers) |
 | `npm run test:db:concurrency` | Multi-session tests (races, isolation levels, invitation expiry) on a throwaway container |
 | `npm run test:e2e:auth` | Real PostgREST / GoTrue / Studio checks of the trust model on Supabase Local |
-| `npm run test:e2e:app` | Browser end-to-end test (installed Microsoft Edge) — needs `npm run start:local` running |
+| `npm run test:e2e:app` | Browser end-to-end test (installed Microsoft Edge; `E2E_BROWSER_CHANNEL=chrome` for Chrome) — needs `npm run start:local` running |
+| `npm run test:e2e:security` | Real-API attack probe: anonymous, member and deactivated-token attempts on roles, private client data and other people's work |
 | `npm run test:e2e:delivery-api` | Real-API checks of clients, projects, tasks and the review / delivery flow on Supabase Local |
+| `npm run backup:verify -- <file>` | Checks that a `pg_dump -Fc` backup is readable and contains every CRM table (read-only) |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the local schema |
 
 ## Access model (enforced in the database)

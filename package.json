@@ -19,7 +19,8 @@
     "local:set-password": "node scripts/set-local-password.mjs",
     "test:e2e:delivery-api": "node e2e/delivery-api.e2e.mjs",
     "test:e2e:security": "node e2e/security-api.e2e.mjs",
-    "test:db:upgrade": "node supabase/tests/scratch/upgrade.e2e.mjs"
+    "test:db:upgrade": "node supabase/tests/scratch/upgrade.e2e.mjs",
+    "backup:verify": "node scripts/verify-backup.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
