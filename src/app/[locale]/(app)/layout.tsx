@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { SalesTabs } from "@/components/sales-tabs";
 import { UserMenu } from "@/components/user-menu";
 
 // Every page in this group requires a signed-in, active account: the proxy redirects anonymous requests,
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
     >
+      <SalesTabs />
       {children}
     </AppShell>
   );

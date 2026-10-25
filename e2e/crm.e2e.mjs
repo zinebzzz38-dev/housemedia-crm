@@ -372,6 +372,75 @@ try {
   check(await member.getByRole("button", { name: "Reopen" }).count() === 0, "D3k the member is not offered reopen");
   await admin.reload();
   check(await appears(admin.getByRole("button", { name: "Reopen" })), "D3l the admin is offered reopen on a delivered task");
+  await admin.getByRole("button", { name: "Reopen" }).click();
+  const reopenDialog = admin.locator("dialog[open]");
+  await reopenDialog.locator("#source-reopen").selectOption("client");
+  await reopenDialog.locator("#note-reopen").fill("Client spotted a typo in the price");
+  await reopenDialog.getByRole("button", { name: "Reopen" }).click();
+  check(await waitStatus("changes_requested") && sql(`select changes_source from public.tasks where id = ${lit(taskId)}`) === "client",
+    "D3m the admin reopens the delivered task (client feedback, with a reason)");
+  await admin.reload();
+  check(await appears(admin.getByText("Previous delivery — the task was reopened and will be delivered again.")),
+    "D3n after reopening, the earlier final link is kept and marked as a previous delivery");
+
+  // ---- D-4 My Work and navigation --------------------------------------------------------------------
+  const navLinks = async (page) => (await page.getByRole("navigation", { name: "Main navigation" }).first().getByRole("link").allInnerTexts()).map((s) => s.trim());
+  await member.goto(`${BASE}/en`);
+  check(await appears(member.getByRole("heading", { level: 1, name: "My Work" })), "D4a the home page is My Work");
+  check(JSON.stringify(await navLinks(member)) === JSON.stringify(["My Work", "Clients", "Sales", "Settings"]),
+    "D4b navigation is My Work · Clients · Sales · Settings", await navLinks(member));
+  const changesGroup = member.locator("section", { has: member.getByRole("heading", { name: /^Changes requested/ }) });
+  check(await appears(changesGroup.getByRole("link", { name: new RegExp(TASK) })), "D4c the member sees the reopened task under Changes requested");
+  check(await member.getByText(/^Waiting for me/).count() === 0 && await member.getByText(/^Approved — ready to deliver/).count() === 0,
+    "D4d a member gets no manager queues");
+  await member.getByRole("link", { name: new RegExp(TASK) }).first().click();
+  check(await appears(member.getByRole("heading", { level: 1, name: TASK })), "D4e My Work opens the task");
+
+  await admin.goto(`${BASE}/en`);
+  check(await appears(admin.getByText(/^Waiting for me \(\d+\)/)) && await appears(admin.getByText(/^Approved — ready to deliver \(\d+\)/)),
+    "D4f the admin's My Work shows the review and delivery queues");
+  await admin.getByRole("navigation", { name: "Main navigation" }).first().getByRole("link", { name: "Sales" }).click();
+  await admin.waitForURL(/\/en\/sales$/, { timeout: 15000 });
+  await appears(admin.getByRole("heading", { level: 1, name: "Sales overview" }));
+  const figures = ["Active leads", "New leads (7 days)", "My follow-ups due today", "My overdue follow-ups"];
+  const shown = await Promise.all(figures.map(async (label) => {
+    const card = admin.locator("dl a", { has: admin.getByText(label, { exact: true }) });
+    return await appears(card) && /^\d+$/.test((await card.locator("dd").innerText()).trim());
+  }));
+  check(shown.every(Boolean) && await appears(admin.getByText("Active leads by stage", { exact: true })),
+    "D4g the former dashboard figures (four metrics with numbers, leads by stage) are on the Sales overview", shown);
+  const salesTabs = admin.getByRole("navigation", { name: "Sales sections" });
+  await salesTabs.getByRole("link", { name: "Pipeline" }).click();
+  await admin.waitForURL(/\/en\/pipeline$/, { timeout: 15000 });
+  check(await appears(admin.getByRole("navigation", { name: "Sales sections" }).getByRole("link", { name: "Pipeline" }))
+    && await admin.getByRole("navigation", { name: "Main navigation" }).first().getByRole("link", { name: "Sales" }).getAttribute("aria-current") === "page",
+    "D4h sales routes keep their URLs and sit under Sales");
+  for (const path of ["/en/leads", "/en/leads/new", "/en/follow-ups"]) {
+    const res = await admin.goto(`${BASE}${path}`);
+    check(res?.status() === 200 && await appears(admin.getByRole("navigation", { name: "Sales sections" })), `D4i ${path} still works inside the Sales area`);
+  }
+
+  // Mobile (390 px): no horizontal scrolling; menu and task actions are reachable.
+  const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await member.context().storageState() })).newPage();
+  const noSideScroll = () => phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await phone.goto(`${BASE}/en`);
+  await appears(phone.getByRole("heading", { level: 1, name: "My Work" }));
+  check(await noSideScroll(), "M1 My Work fits a 390 px screen without horizontal scrolling");
+  await phone.getByRole("button", { name: "Open menu" }).click();
+  check(await appears(phone.getByRole("link", { name: "Sales" }).last()), "M2 the mobile menu opens with the navigation");
+  await phone.keyboard.press("Escape");
+  await phone.goto(taskUrl);
+  await appears(phone.getByRole("heading", { level: 1, name: TASK }));
+  const stickyNext = phone.getByRole("link", { name: "Next step" });
+  check(await noSideScroll() && await appears(stickyNext) && await stickyNext.isVisible(), "M3 the task page fits 390 px and keeps a Next step shortcut on screen");
+  await stickyNext.click();
+  check(await appears(phone.getByRole("button", { name: "Resume work" })), "M4 the shortcut reaches the task actions");
+  for (const path of ["/en/sales", "/en/clients", "/en/follow-ups"]) {
+    await phone.goto(`${BASE}${path}`);
+    await phone.waitForLoadState("networkidle");
+    check(await noSideScroll(), `M5 ${path} fits 390 px`);
+  }
+  await phone.context().close();
 
   // ---- Deactivation ----------------------------------------------------------------------------------
   // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the

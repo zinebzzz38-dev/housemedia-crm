@@ -249,6 +249,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
         </div>
 
         <div className="space-y-6">
+          <div id="next-step" className="scroll-mt-20">
           <Card title={t("nextStep")}>
             <p className="mb-3 text-sm text-slate-500">{t(`waiting.${task.status}`)}</p>
             {actions.length === 0 ? (
@@ -259,6 +260,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
               </div>
             )}
           </Card>
+          </div>
 
           {canEdit && open && (
             <Card title={<span className="inline-flex items-center gap-1.5"><AlertOctagon aria-hidden className="size-4 text-slate-400" />{t("blocker")}</span>}>
@@ -292,6 +294,14 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
           )}
         </div>
       </div>
+
+      {/* Mobile: the actions sit below the brief and history, so keep a shortcut to them on screen (design 08 §8). */}
+      {actions.length > 0 && (
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+          <p className="min-w-0 truncate text-sm text-slate-600">{t(`waiting.${task.status}`)}</p>
+          <a href="#next-step" className={`${buttonStyles.primary} shrink-0`}>{t("nextStep")}</a>
+        </div>
+      )}
     </>
   );
 }

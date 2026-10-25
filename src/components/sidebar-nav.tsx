@@ -3,13 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
-import { navItems } from "./nav-items";
-
-function isActive(pathname: string | null, href: string) {
-  if (pathname === null) return false;
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import { isActiveItem, navItems } from "./nav-items";
 
 // The pathname is request data on dynamic routes (e.g. /leads/[id]), so the highlighted nav streams in;
 // until then the same links render without the active state.
@@ -32,8 +26,8 @@ function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate
   return (
     <nav aria-label={t("label")}>
       <ul className="space-y-1">
-        {navItems.map(({ href, labelKey, icon: Icon }) => {
-          const active = isActive(pathname, href);
+        {navItems.map(({ href, labelKey, icon: Icon, also }) => {
+          const active = isActiveItem(pathname, { href, also });
           return (
             <li key={href}>
               <Link

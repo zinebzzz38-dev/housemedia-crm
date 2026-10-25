@@ -9,7 +9,8 @@ Internal CRM for HouseMedia: lead management, outreach tracking, follow-ups, and
 | 0–1 | Next.js scaffold, app shell, English/Arabic with RTL | Done |
 | 2 | Supabase accounts, roles, invitations, RLS and security tests | Done (local) |
 | 3 | Auth, team admin, leads, search/filters, pipeline, follow-ups, dashboard | Done (local) |
-| Later | Audits, reports, message templates, projects, notifications, financials | Not started |
+| D-1 – D-4 | Delivery: clients, projects, tasks, review / client approval / delivery, My Work home, Sales area (design: `docs/product-audit/08-delivery-workflow-design.md`) | Done (local) |
+| Later | Audits, reports, message templates, notifications, financials | Not started |
 
 Everything has been verified against **Supabase Local** only. Nothing has been pushed to the remote project.
 
@@ -45,8 +46,8 @@ a trusted database session (it refuses any request carrying a JWT):
 3. Studio → SQL Editor (runs as `postgres`): `select private.bootstrap_first_admin('<owner email>');`
 4. Sign in. Further team members are invited from **Settings → Team**; their account activates when they accept.
 
-Locally, `npm run test:e2e:app` performs this procedure for the test account `owner.local@example.com`
-(and resets its password on each run).
+The end-to-end tests never use your own accounts: they sign in with dedicated local test accounts
+(`e2e-*@example.com`, created by `e2e/lib/local-accounts.mjs` with random passwords reset on each run).
 
 ### Supabase environment variables
 
@@ -69,6 +70,7 @@ acts as the signed-in user under RLS) and `admin.ts` (server-only, used solely t
 | `npm run test:db:concurrency` | Multi-session tests (races, isolation levels, invitation expiry) on a throwaway container |
 | `npm run test:e2e:auth` | Real PostgREST / GoTrue / Studio checks of the trust model on Supabase Local |
 | `npm run test:e2e:app` | Browser end-to-end test (installed Microsoft Edge) — needs `npm run start:local` running |
+| `npm run test:e2e:delivery-api` | Real-API checks of clients, projects, tasks and the review / delivery flow on Supabase Local |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the local schema |
 
 ## Access model (enforced in the database)
@@ -109,7 +111,8 @@ src/
   app/[locale]/
     layout.tsx            Root layout: <html lang dir>, fonts
     (auth)/               login, auth/confirm (invite links), auth/set-password, account (pending/deactivated)
-    (app)/                Signed-in CRM with the app shell: dashboard, leads, pipeline, follow-ups, settings/team
+    (app)/                Signed-in CRM with the app shell: My Work (home), clients, projects, tasks,
+                          Sales (overview at /sales; leads, pipeline, follow-ups keep their URLs), settings/team
   components/             App shell, forms, follow-up items, shared UI
 supabase/
   migrations/             Schema, RLS policies and guards (never edit an applied migration; add a new one)

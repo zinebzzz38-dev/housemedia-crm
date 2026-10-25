@@ -9,7 +9,6 @@
   },
   "Nav": {
     "label": "Main navigation",
-    "dashboard": "Dashboard",
     "leads": "Leads",
     "pipeline": "Pipeline",
     "followUps": "Follow-ups",
@@ -18,7 +17,11 @@
     "settings": "Settings",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "clients": "Clients"
+    "clients": "Clients",
+    "myWork": "My Work",
+    "sales": "Sales",
+    "salesOverview": "Overview",
+    "salesSections": "Sales sections"
   },
   "Language": {
     "label": "Language",
@@ -168,7 +171,7 @@
     "blockerCleared": "Blocker cleared."
   },
   "Dashboard": {
-    "title": "Dashboard",
+    "title": "Sales overview",
     "description": "Your sales and follow-up overview.",
     "metrics": {
       "activeLeads": "Active leads",
@@ -763,5 +766,27 @@
       "reopen": "Reopen this task?",
       "cancel": "Cancel this task?"
     }
+  },
+  "MyWork": {
+    "title": "My Work",
+    "description": "Your tasks and follow-ups, most urgent first.",
+    "loadError": "Some of your work could not be loaded. Refresh to try again.",
+    "waitingForMe": "Waiting for me ({count})",
+    "waitingEmpty": "Nothing is waiting for your review or a client decision.",
+    "readyToDeliver": "Approved — ready to deliver ({count})",
+    "readyEmpty": "No approved tasks are waiting for delivery.",
+    "myTasks": "My tasks ({count})",
+    "noTasks": "You have no open tasks.",
+    "groups": {
+      "overdue": "Overdue",
+      "blocked": "Blocked",
+      "changesRequested": "Changes requested",
+      "dueThisWeek": "Due this week",
+      "later": "Later"
+    },
+    "myFollowUps": "My open follow-ups",
+    "noFollowUps": "You have no open follow-ups.",
+    "viewAll": "View all",
+    "due": "Due {date}"
   }
 }
