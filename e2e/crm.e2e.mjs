@@ -289,6 +289,45 @@ try {
   await member.goto(gammaClientUrl);
   check((await member.locator("h1").innerText()).includes("Page not found"), "C6 a member cannot open a client they do not work for");
 
+  // ---- D-2 Projects and tasks -----------------------------------------------------------------------
+  const PROJECT = `E2E Launch ${tag}`;
+  const TASK = `E2E Poster ${tag}`;
+  await admin.goto(gammaClientUrl);
+  await admin.getByText("New project").click();
+  await admin.fill("#new-project-name", PROJECT);
+  await admin.fill("#new-project-brief", "Villa launch, Instagram first");
+  await Promise.all([admin.waitForURL(/\/en\/projects\/[0-9a-f-]{36}$/, { timeout: 15000 }), admin.getByRole("button", { name: "Create project" }).click()]);
+  check(await appears(admin.getByRole("heading", { level: 1, name: PROJECT })), "D2a the admin creates a project from the client page");
+  await admin.getByText("Add task", { exact: true }).click();
+  await admin.fill("#new-task-title", TASK);
+  await admin.selectOption("#new-task-kind", "design");
+  await admin.selectOption("#new-task-assignee", memberId);
+  await admin.fill("#new-task-due", "2030-02-20");
+  await admin.fill("#new-task-brief", "Square post, brand colours");
+  await admin.getByRole("button", { name: "Create task" }).click();
+  check(await appears(admin.getByRole("link", { name: new RegExp(TASK) })), "D2b the admin assigns a task to the member");
+
+  await member.goto(`${BASE}/en/clients`);
+  check(await appears(member.getByRole("link", { name: new RegExp(GAMMA) })), "D2c the member now sees the client of their task");
+  await member.goto(gammaClientUrl);
+  await appears(member.getByRole("heading", { level: 1, name: GAMMA }));
+  check(await member.getByText("Contact (administrators only)").count() === 0 && await member.getByText(`noura-${tag}@example.com`).count() === 0,
+    "D2d the member sees no client contact details");
+  await member.getByRole("link", { name: new RegExp(PROJECT) }).click();
+  await member.getByRole("link", { name: new RegExp(TASK) }).click();
+  check(await appears(member.getByText("Square post, brand colours")), "D2e the member opens the task and reads the brief");
+  check(await member.getByText("Edit or reassign").count() === 0, "D2f the member is not offered edit or reassign");
+  const taskId = member.url().split("/").pop();
+  await member.getByRole("button", { name: "Start working" }).click();
+  await appears(member.getByRole("button", { name: "Submit for review" }));
+  await member.getByRole("button", { name: "Submit for review" }).click();
+  for (let i = 0; i < 30 && sql(`select status from public.tasks where id = ${lit(taskId)}`) !== "internal_review"; i += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  check(sql(`select status from public.tasks where id = ${lit(taskId)}`) === "internal_review", "D2g the member starts the task and submits it for review");
+  await member.reload();
+  check(await appears(member.getByText("Waiting for the administrator's review.")), "D2h the task page shows who acts next");
+
   // ---- Deactivation ----------------------------------------------------------------------------------
   // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the
   // e2e test admin alongside the real one it cannot be reproduced here. The rule is covered by pgTAP E1–E3 and the
@@ -355,6 +394,11 @@ try {
   await browser.close();
   // Leads are not deletable through the API; a trusted local session removes this run's test leads.
   const testLeads = `select id from public.leads where company_name in (${lit(ALPHA)}, ${lit(BETA)}, ${lit(GAMMA)}, ${lit(`E2E Stale ${tag}`)})`;
+  const testTasks = `select t.id from public.tasks t join public.projects p on p.id = t.project_id join public.clients c on c.id = p.client_id where c.source_lead_id in (${testLeads})`;
+  sql(`delete from public.task_events where task_id in (${testTasks});
+       delete from public.task_links where task_id in (${testTasks});
+       delete from public.tasks where id in (${testTasks});
+       delete from public.projects where client_id in (select id from public.clients where source_lead_id in (${testLeads}));`);
   sql(`delete from public.client_private where client_id in (select id from public.clients where source_lead_id in (${testLeads}));
        delete from public.clients where source_lead_id in (${testLeads});`);
   const removed = sql(`with d as (delete from public.leads where id in (${testLeads}) returning 1) select count(*) from d`);

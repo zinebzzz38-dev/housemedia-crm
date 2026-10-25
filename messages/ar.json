@@ -112,7 +112,20 @@
     "clientNotEligible": "لا يمكن تحويل العميل المحتمل إلى عميل إلا إذا كانت صفقته ناجحة وعقده مؤكداً.",
     "clientDetailsFromLead": "العميل المُنشأ من عميل محتمل يأخذ بياناته منه.",
     "clientExists": "لهذا العميل المحتمل عميل بالفعل.",
-    "clientArchivedReadOnly": "هذا العميل مؤرشف. استعده قبل التعديل."
+    "clientArchivedReadOnly": "هذا العميل مؤرشف. استعده قبل التعديل.",
+    "dueBeforeStart": "لا يمكن أن يكون تاريخ الاستحقاق قبل تاريخ البدء.",
+    "taskActionsOnly": "استخدم إجراءات المهمة لتغيير الحالة.",
+    "taskEditManagersOnly": "يمكن للمسؤولين فقط تعديل المهام أو إعادة إسنادها.",
+    "assigneeInactive": "يمكن إسناد المهام لأعضاء الفريق النشطين فقط.",
+    "projectClosed": "لا يمكن إضافة مهام إلى مشروع مكتمل أو ملغى، أو لعميل مؤرشف.",
+    "projectOpenTasks": "لا تزال في هذا المشروع مهام مفتوحة. سلّمها أو ألغها أولاً.",
+    "clientOpenWork": "لا تزال لهذا العميل مشاريع أو مهام مفتوحة. أغلقها قبل الأرشفة.",
+    "clientArchivedNoProjects": "هذا العميل مؤرشف. استعده قبل إضافة مشاريع.",
+    "statusChangeNotAllowed": "تغيير الحالة هذا غير مسموح الآن.",
+    "taskNotFound": "المهمة غير موجودة أو ليست لديك صلاحية الوصول إليها.",
+    "taskOwnerOnly": "يمكن لصاحب المهمة أو المسؤول فقط القيام بذلك.",
+    "linkEditNotAllowed": "لا يمكن تعديل الروابط. احذف الرابط وأضف رابطاً جديداً.",
+    "linkAlreadyRemoved": "تمت إزالة هذا الرابط بالفعل."
   },
   "Feedback": {
     "stageChanged": "تم تحديث المرحلة.",
@@ -132,7 +145,14 @@
     "profileSaved": "تم حفظ الملف الشخصي.",
     "clientSaved": "تم حفظ العميل.",
     "clientArchived": "تمت أرشفة العميل.",
-    "clientRestored": "تمت استعادة العميل."
+    "clientRestored": "تمت استعادة العميل.",
+    "projectSaved": "تم حفظ المشروع.",
+    "taskCreated": "تم إنشاء المهمة.",
+    "taskSaved": "تم حفظ المهمة.",
+    "taskUpdated": "تم تحديث المهمة.",
+    "linkAdded": "تمت إضافة الرابط.",
+    "linkRemoved": "تمت إزالة الرابط.",
+    "commentAdded": "تمت إضافة التعليق."
   },
   "Dashboard": {
     "title": "لوحة التحكم",
@@ -562,6 +582,125 @@
       "active": "نشط",
       "paused": "متوقف مؤقتاً",
       "former": "سابق"
+    }
+  },
+  "Projects": {
+    "title": "المشاريع",
+    "detailTitle": "المشروع",
+    "newProject": "مشروع جديد",
+    "create": "إنشاء المشروع",
+    "save": "حفظ المشروع",
+    "edit": "تعديل المشروع",
+    "brief": "الملخص",
+    "noBrief": "لا يوجد ملخص بعد.",
+    "briefHint": "الأهداف والجمهور والرسائل الأساسية وكل ما يحتاج الفريق معرفته.",
+    "due": "الاستحقاق {date}",
+    "openTasks": "{count, plural, =0 {لا توجد مهام مفتوحة} one {مهمة مفتوحة واحدة} two {مهمتان مفتوحتان} few {# مهام مفتوحة} many {# مهمة مفتوحة} other {# مهمة مفتوحة}}",
+    "emptyManager": "لا توجد مشاريع بعد. أنشئ أول مشروع أدناه.",
+    "emptyMember": "لا توجد مشاريع تعمل عليها.",
+    "fields": {
+      "name": "اسم المشروع",
+      "startDate": "تاريخ البدء",
+      "dueDate": "تاريخ الاستحقاق",
+      "status": "الحالة",
+      "brief": "الملخص"
+    },
+    "statuses": {
+      "active": "نشط",
+      "on_hold": "معلّق",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    }
+  },
+  "Tasks": {
+    "title": "المهام",
+    "detailTitle": "المهمة",
+    "addTask": "إضافة مهمة",
+    "create": "إنشاء المهمة",
+    "save": "حفظ المهمة",
+    "editTask": "تعديل أو إعادة إسناد",
+    "emptyTitle": "لا توجد مهام بعد",
+    "emptyManager": "أضف أول مُخرَج لهذا المشروع.",
+    "chooseAssignee": "اختر عضواً من الفريق",
+    "brief": "الملخص",
+    "noBrief": "لا يوجد ملخص بعد.",
+    "briefHint": "ما المطلوب: الصيغة والمقاس والمدة والمراجع وملاحظات الموعد.",
+    "assignedTo": "مسندة إلى {name}",
+    "due": "الاستحقاق {date}",
+    "overdue": "متأخرة",
+    "blocked": "متوقفة",
+    "breadcrumb": "العميل والمشروع",
+    "links": "المراجع والمسودات",
+    "noLinks": "لا توجد روابط بعد.",
+    "addLink": "إضافة رابط",
+    "removeLink": "إزالة {link}",
+    "linksHint": "المراجع مواد الملخص (صور، دليل الهوية، أمثلة). المسودات نسخ قيد العمل للمراجعة. يُسجَّل الملف النهائي عند تسليم المهمة.",
+    "history": "الملاحظات والسجل",
+    "addComment": "إضافة تعليق",
+    "commentPlaceholder": "اطرح سؤالاً أو شارك تحديثاً…",
+    "noHistory": "لا يوجد نشاط بعد.",
+    "nextStep": "الخطوة التالية",
+    "noteOptional": "ملاحظة (اختيارية)",
+    "readOnly": "يمكنك عرض هذه المهمة.",
+    "actions": {
+      "start": "بدء العمل",
+      "submit": "إرسال للمراجعة"
+    },
+    "waiting": {
+      "todo": "بانتظار البدء.",
+      "in_progress": "قيد التنفيذ.",
+      "internal_review": "بانتظار مراجعة المسؤول.",
+      "changes_requested": "مطلوب تعديلات.",
+      "client_review": "بانتظار قرار العميل.",
+      "approved": "معتمدة — جاهزة للتسليم.",
+      "delivered": "تم التسليم.",
+      "cancelled": "ملغاة."
+    },
+    "fields": {
+      "title": "العنوان",
+      "kind": "النوع",
+      "dueDate": "تاريخ الاستحقاق",
+      "assignee": "مسندة إلى",
+      "brief": "الملخص",
+      "linkKind": "النوع",
+      "linkLabel": "الوصف",
+      "linkUrl": "الرابط"
+    },
+    "kinds": {
+      "script": "نص",
+      "design": "تصميم",
+      "video": "فيديو",
+      "copy": "محتوى نصي",
+      "other": "أخرى"
+    },
+    "statuses": {
+      "todo": "للتنفيذ",
+      "in_progress": "قيد التنفيذ",
+      "internal_review": "مراجعة داخلية",
+      "changes_requested": "مطلوب تعديلات",
+      "client_review": "مراجعة العميل",
+      "approved": "معتمدة",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغاة"
+    },
+    "linkKinds": {
+      "reference": "مرجع",
+      "draft": "مسودة"
+    },
+    "events": {
+      "statusChanged": "نقلها من {from} إلى {to}",
+      "reassigned": "أسندها إلى {to}",
+      "linkAdded": "أضاف رابط {kind}",
+      "linkRemoved": "أزال رابط {kind}",
+      "comment": "علّق",
+      "internal_approved": "اعتمدها داخلياً",
+      "changes_requested": "طلب تعديلات",
+      "client_approved": "سجّل موافقة العميل",
+      "delivered": "سلّمها",
+      "delivery_link_changed": "صحّح الرابط النهائي",
+      "reopened": "أعاد فتحها",
+      "blocked": "وضع عليها علامة توقف",
+      "unblocked": "أزال التوقف"
     }
   }
 }

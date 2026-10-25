@@ -28,6 +28,18 @@ const BY_MESSAGE: [RegExp, string][] = [
   [/clients_source_lead_id_key/i, "clientExists"],
   [/archived client cannot be edited/i, "clientArchivedReadOnly"],
   [/Only administrators can create clients/i, "notAllowed"],
+  [/Use the task actions/i, "taskActionsOnly"],
+  [/Only administrators can edit or reassign tasks/i, "taskEditManagersOnly"],
+  [/Tasks can only be assigned to active/i, "assigneeInactive"],
+  [/Tasks cannot be added to a closed project/i, "projectClosed"],
+  [/open task\(s\); deliver or cancel/i, "projectOpenTasks"],
+  [/open project\(s\) and .* open task\(s\); close them/i, "clientOpenWork"],
+  [/client is archived; restore it before adding projects/i, "clientArchivedNoProjects"],
+  [/This status change is not allowed/i, "statusChangeNotAllowed"],
+  [/Task not found/i, "taskNotFound"],
+  [/Only the task owner or an administrator/i, "taskOwnerOnly"],
+  [/Links cannot be edited/i, "linkEditNotAllowed"],
+  [/link was already removed/i, "linkAlreadyRemoved"],
 ];
 
 export function dbErrorKey(error: DbError): string {

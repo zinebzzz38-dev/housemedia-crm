@@ -112,7 +112,20 @@
     "clientNotEligible": "Only a won lead with a confirmed contract can become a client.",
     "clientDetailsFromLead": "A client created from a lead takes its details from the lead.",
     "clientExists": "This lead already has a client.",
-    "clientArchivedReadOnly": "This client is archived. Restore it before editing."
+    "clientArchivedReadOnly": "This client is archived. Restore it before editing.",
+    "dueBeforeStart": "The due date cannot be before the start date.",
+    "taskActionsOnly": "Use the task actions to change the status.",
+    "taskEditManagersOnly": "Only administrators can edit or reassign tasks.",
+    "assigneeInactive": "Tasks can only be assigned to active team members.",
+    "projectClosed": "Tasks cannot be added to a completed or cancelled project, or to an archived client.",
+    "projectOpenTasks": "This project still has open tasks. Deliver or cancel them first.",
+    "clientOpenWork": "This client still has open projects or tasks. Close them before archiving.",
+    "clientArchivedNoProjects": "This client is archived. Restore it before adding projects.",
+    "statusChangeNotAllowed": "This status change is not allowed now.",
+    "taskNotFound": "The task was not found, or you don't have access to it.",
+    "taskOwnerOnly": "Only the task owner or an administrator can do this.",
+    "linkEditNotAllowed": "Links cannot be edited. Remove the link and add a new one.",
+    "linkAlreadyRemoved": "This link was already removed."
   },
   "Feedback": {
     "stageChanged": "Stage updated.",
@@ -132,7 +145,14 @@
     "profileSaved": "Profile saved.",
     "clientSaved": "Client saved.",
     "clientArchived": "Client archived.",
-    "clientRestored": "Client restored."
+    "clientRestored": "Client restored.",
+    "projectSaved": "Project saved.",
+    "taskCreated": "Task created.",
+    "taskSaved": "Task saved.",
+    "taskUpdated": "Task updated.",
+    "linkAdded": "Link added.",
+    "linkRemoved": "Link removed.",
+    "commentAdded": "Comment added."
   },
   "Dashboard": {
     "title": "Dashboard",
@@ -562,6 +582,125 @@
       "active": "Active",
       "paused": "Paused",
       "former": "Former"
+    }
+  },
+  "Projects": {
+    "title": "Projects",
+    "detailTitle": "Project",
+    "newProject": "New project",
+    "create": "Create project",
+    "save": "Save project",
+    "edit": "Edit project",
+    "brief": "Brief",
+    "noBrief": "No brief yet.",
+    "briefHint": "Goals, audience, key messages and anything the team needs to know.",
+    "due": "Due {date}",
+    "openTasks": "{count, plural, =0 {no open tasks} one {# open task} other {# open tasks}}",
+    "emptyManager": "No projects yet. Create the first one below.",
+    "emptyMember": "No projects you work on.",
+    "fields": {
+      "name": "Project name",
+      "startDate": "Start date",
+      "dueDate": "Due date",
+      "status": "Status",
+      "brief": "Brief"
+    },
+    "statuses": {
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "Tasks": {
+    "title": "Tasks",
+    "detailTitle": "Task",
+    "addTask": "Add task",
+    "create": "Create task",
+    "save": "Save task",
+    "editTask": "Edit or reassign",
+    "emptyTitle": "No tasks yet",
+    "emptyManager": "Add the first deliverable for this project.",
+    "chooseAssignee": "Choose a team member",
+    "brief": "Brief",
+    "noBrief": "No brief yet.",
+    "briefHint": "What to make: format, size, length, references, deadline notes.",
+    "assignedTo": "Assigned to {name}",
+    "due": "Due {date}",
+    "overdue": "overdue",
+    "blocked": "Blocked",
+    "breadcrumb": "Client and project",
+    "links": "References and drafts",
+    "noLinks": "No links yet.",
+    "addLink": "Add link",
+    "removeLink": "Remove {link}",
+    "linksHint": "References are brief material (photos, brand guide, examples). Drafts are work-in-progress versions for review. The final file is recorded when the task is delivered.",
+    "history": "Feedback and history",
+    "addComment": "Add comment",
+    "commentPlaceholder": "Ask a question or share an update…",
+    "noHistory": "No activity yet.",
+    "nextStep": "Next step",
+    "noteOptional": "Note (optional)",
+    "readOnly": "You can view this task.",
+    "actions": {
+      "start": "Start working",
+      "submit": "Submit for review"
+    },
+    "waiting": {
+      "todo": "Waiting to be started.",
+      "in_progress": "In progress.",
+      "internal_review": "Waiting for the administrator's review.",
+      "changes_requested": "Changes requested.",
+      "client_review": "Waiting for the client's decision.",
+      "approved": "Approved — ready to deliver.",
+      "delivered": "Delivered.",
+      "cancelled": "Cancelled."
+    },
+    "fields": {
+      "title": "Title",
+      "kind": "Type",
+      "dueDate": "Due date",
+      "assignee": "Assigned to",
+      "brief": "Brief",
+      "linkKind": "Type",
+      "linkLabel": "Label",
+      "linkUrl": "Link"
+    },
+    "kinds": {
+      "script": "Script",
+      "design": "Design",
+      "video": "Video",
+      "copy": "Copy",
+      "other": "Other"
+    },
+    "statuses": {
+      "todo": "To do",
+      "in_progress": "In progress",
+      "internal_review": "Internal review",
+      "changes_requested": "Changes requested",
+      "client_review": "Client review",
+      "approved": "Approved",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "linkKinds": {
+      "reference": "Reference",
+      "draft": "Draft"
+    },
+    "events": {
+      "statusChanged": "moved it from {from} to {to}",
+      "reassigned": "assigned it to {to}",
+      "linkAdded": "added a {kind} link",
+      "linkRemoved": "removed a {kind} link",
+      "comment": "commented",
+      "internal_approved": "approved it internally",
+      "changes_requested": "requested changes",
+      "client_approved": "recorded the client's approval",
+      "delivered": "delivered it",
+      "delivery_link_changed": "corrected the final link",
+      "reopened": "reopened it",
+      "blocked": "marked it blocked",
+      "unblocked": "cleared the blocker"
     }
   }
 }

@@ -71,7 +71,8 @@ select set_eq(
   $$,
   array['request_jwt_role', 'is_trusted_session', 'is_active_user', 'has_role', 'is_admin',
         'is_lead_manager', 'can_access_lead', 'user_can_access_lead', 'is_lead_owner', 'user_is_active',
-        'can_manage_follow_up', 'is_delivery_manager', 'lead_conversion_source'],
+        'can_manage_follow_up', 'is_delivery_manager', 'lead_conversion_source',
+        'can_access_task', 'can_access_project', 'can_access_client', 'is_task_owner', 'run_task_action'],
   'authenticated can execute exactly the RLS helpers in private (account, lead and delivery access)'
 );
 

@@ -24,6 +24,7 @@ function check(condition, description, detail) {
 }
 
 const createdLeads = [];
+const createdProjects = [];
 function wonLead(admin, label, { won = true, confirmed = true } = {}) {
   const id = localSql(`
     insert into public.leads (company_name, contact_name, email, phone, city, country_code, website, owner_id, created_by, sourced_by)
@@ -107,6 +108,48 @@ try {
     [anonConvert.error?.message, anonClients.error?.message]);
   const unlink = await admin.from("clients").update({ source_lead_id: null }).eq("id", clientId);
   check(unlink.error?.code === "42501", "D1.18 the lead link cannot be changed through the API", unlink.error?.message);
+
+  // ---- D-2: projects and tasks through the real API -----------------------------------------------------
+  const project = await admin.from("projects").insert({ client_id: clientId, name: `E2E Project ${tag}`, brief: "Launch brief" }).select("id").single();
+  check(!project.error, "D2.1 a manager creates a project", project.error?.message);
+  createdProjects.push(project.data?.id);
+  const task = await admin.from("tasks")
+    .insert({ project_id: project.data?.id, title: `E2E Task ${tag}`, kind: "design", assigned_to: memberAccount.id, due_date: "2030-02-20" })
+    .select("id, status").single();
+  check(!task.error && task.data?.status === "todo", "D2.2 a manager assigns a task to the designer", task.error?.message);
+  const taskId = task.data?.id;
+
+  const seenClients = await member.from("clients").select("id, name, client_private(email, phone, contact_name, notes)");
+  check(!seenClients.error && seenClients.data.length === 1 && seenClients.data[0].id === clientId,
+    "D2.3 the designer now sees the client of their task", seenClients.error?.message ?? seenClients.data);
+  const embedded = seenClients.data?.[0]?.client_private;
+  check(embedded === null || (Array.isArray(embedded) && embedded.length === 0),
+    "D2.4 the embedded private relation returns no contact data to the designer", embedded);
+  const seenPrivate = await member.from("client_private").select("*");
+  check(!seenPrivate.error && seenPrivate.data.length === 0, "D2.5 a direct read of client_private returns nothing", seenPrivate.data);
+  const seenProject = await member.from("projects").select("brief").eq("id", project.data?.id).single();
+  check(seenProject.data?.brief === "Launch brief", "D2.6 the designer reads the project brief", seenProject.error?.message);
+  const strategistTasks = await strategist.from("tasks").select("id");
+  check(!strategistTasks.error && strategistTasks.data.length === 0, "D2.7 a strategist without tasks sees no tasks", strategistTasks.data);
+
+  const patchStatus = await member.from("tasks").update({ status: "in_progress" }).eq("id", taskId).select("id");
+  check(patchStatus.error?.code === "42501", "D2.8 the owner cannot PATCH the status directly", patchStatus.error?.message);
+  const patchDue = await member.from("tasks").update({ due_date: "2031-01-01" }).eq("id", taskId).select("id");
+  check(patchDue.error?.code === "42501", "D2.9 the owner cannot change the due date", patchDue.error?.message);
+  const managerPatch = await admin.from("tasks").update({ status: "approved" }).eq("id", taskId).select("id");
+  check(managerPatch.error?.code === "42501", "D2.10 a manager cannot PATCH the status directly either", managerPatch.error?.message);
+  const started = await member.rpc("start_task", { task: taskId });
+  const submitted = await member.rpc("submit_task", { task: taskId, note: "Ready" });
+  check(!started.error && !submitted.error, "D2.11 the owner starts and submits through the task actions", [started.error?.message, submitted.error?.message]);
+  check(localSql(`select string_agg(details ->> 'to', ',' order by id) from public.task_events where task_id = ${lit(taskId)} and kind = 'status_changed'`) === "in_progress,internal_review",
+    "D2.12 each action is recorded once, in order");
+  const strangerStart = await strategist.rpc("start_task", { task: taskId });
+  check(strangerStart.error?.code === "P0002", "D2.13 someone without access cannot act on the task", strangerStart.error?.message);
+  const comment = await member.from("task_events").insert({ task_id: taskId, kind: "comment", body: "Question" });
+  const fakeEvent = await member.from("task_events").insert({ task_id: taskId, kind: "client_approved", body: "fake" });
+  check(!comment.error && Boolean(fakeEvent.error), "D2.14 the owner may comment but cannot write system events", fakeEvent.error?.message);
+  const editEvent = await admin.from("task_events").update({ body: "edited" }).eq("task_id", taskId);
+  check(Boolean(editEvent.error), "D2.15 history cannot be edited through the API", editEvent.error?.message);
 } catch (error) {
   failed += 1;
   console.log(`not ok - harness error: ${error.message}`);
@@ -114,7 +157,12 @@ try {
   // Clients and leads are not deletable through the API; this run's fixtures are removed by a trusted local session.
   if (createdLeads.length) {
     const ids = createdLeads.map(lit).join(",");
+    const tasks = `select t.id from public.tasks t join public.projects p on p.id = t.project_id join public.clients c on c.id = p.client_id where c.source_lead_id in (${ids})`;
     localSql(`
+      delete from public.task_events where task_id in (${tasks});
+      delete from public.task_links where task_id in (${tasks});
+      delete from public.tasks where id in (${tasks});
+      delete from public.projects where client_id in (select id from public.clients where source_lead_id in (${ids}));
       delete from public.client_private where client_id in (select id from public.clients where source_lead_id in (${ids}));
       delete from public.clients where source_lead_id in (${ids});
       delete from public.leads where id in (${ids});`);

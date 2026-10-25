@@ -290,6 +290,118 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"projects": {
+                  Row: {
+                    "brief": string | null,"client_id": string,"created_at": string,"created_by": string,"due_date": string | null,"id": string,"name": string,"start_date": string | null,"status": Database["public"]['Enums']["project_status"],"updated_at": string
+                  }
+                  Insert: {
+                    "brief"?: string | null,"client_id": string,"created_at"?: string,"created_by": string,"due_date"?: string | null,"id"?: string,"name": string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "brief"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string,"due_date"?: string | null,"id"?: string,"name"?: string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "projects_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"task_events": {
+                  Row: {
+                    "actor_id": string | null,"body": string | null,"created_at": string,"details": NonNullable<Json>,"id": number,"kind": Database["public"]['Enums']["task_event_kind"],"task_id": string
+                  }
+                  Insert: {
+                    "actor_id"?: string | null,"body"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"kind": Database["public"]['Enums']["task_event_kind"],"task_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"body"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"kind"?: Database["public"]['Enums']["task_event_kind"],"task_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_events_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"task_links": {
+                  Row: {
+                    "added_at": string,"added_by": string,"id": string,"kind": Database["public"]['Enums']["task_link_kind"],"label": string | null,"removed_at": string | null,"removed_by": string | null,"task_id": string,"url": string
+                  }
+                  Insert: {
+                    "added_at"?: string,"added_by": string,"id"?: string,"kind": Database["public"]['Enums']["task_link_kind"],"label"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"task_id": string,"url": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["task_link_kind"],"label"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"task_id"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_links_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_links_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_links_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tasks": {
+                  Row: {
+                    "approved_at": string | null,"assigned_to": string,"blocked_reason": string | null,"brief": string | null,"changes_source": Database["public"]['Enums']["feedback_source"] | null,"created_at": string,"created_by": string,"delivered_at": string | null,"delivery_url": string | null,"due_date": string | null,"id": string,"kind": Database["public"]['Enums']["task_kind"],"project_id": string,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string
+                  }
+                  Insert: {
+                    "approved_at"?: string | null,"assigned_to": string,"blocked_reason"?: string | null,"brief"?: string | null,"changes_source"?: Database["public"]['Enums']["feedback_source"] | null,"created_at"?: string,"created_by": string,"delivered_at"?: string | null,"delivery_url"?: string | null,"due_date"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["task_kind"],"project_id": string,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"assigned_to"?: string,"blocked_reason"?: string | null,"brief"?: string | null,"changes_source"?: Database["public"]['Enums']["feedback_source"] | null,"created_at"?: string,"created_by"?: string,"delivered_at"?: string | null,"delivery_url"?: string | null,"due_date"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["task_kind"],"project_id"?: string,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_roles": {
                   Row: {
                     "granted_at": string,"granted_by": string | null,"role": Database["public"]['Enums']["app_role"],"user_id": string
@@ -333,10 +445,16 @@ isOneToOne: false
 { Args: { "include_archived"?: boolean }; Returns: {
               "stage": Database["public"]['Enums']["lead_stage"],"total": number
             }[]
+                           },
+"start_task":
+{ Args: { "task": string }; Returns: undefined
+                           },
+"submit_task":
+{ Args: { "note"?: string,"task": string }; Returns: undefined
                            }
           }
           Enums: {
-            "account_status": "pending"|"active"|"deactivated","app_locale": "en"|"ar","app_role": "admin"|"strategist"|"project_manager"|"member","client_status": "active"|"paused"|"former","follow_up_priority": "low"|"normal"|"high","follow_up_status": "pending"|"in_progress"|"completed"|"cancelled","follow_up_type": "call"|"email"|"meeting"|"message"|"other","lead_activity_kind": "created"|"note"|"stage_changed"|"owner_changed"|"archived"|"restored"|"follow_up_completed"|"contract_confirmed"|"converted_to_client","lead_service": "social_media_management"|"content_creation"|"photography_video"|"paid_advertising"|"branding"|"website"|"marketing_audit","lead_source": "referral"|"instagram"|"x"|"linkedin"|"tiktok"|"snapchat"|"website"|"google_maps"|"cold_outreach"|"event"|"other","lead_stage": "new"|"contacted"|"interested"|"meeting"|"proposal"|"negotiation"|"won"|"lost"
+            "account_status": "pending"|"active"|"deactivated","app_locale": "en"|"ar","app_role": "admin"|"strategist"|"project_manager"|"member","client_status": "active"|"paused"|"former","feedback_source": "internal"|"client","follow_up_priority": "low"|"normal"|"high","follow_up_status": "pending"|"in_progress"|"completed"|"cancelled","follow_up_type": "call"|"email"|"meeting"|"message"|"other","lead_activity_kind": "created"|"note"|"stage_changed"|"owner_changed"|"archived"|"restored"|"follow_up_completed"|"contract_confirmed"|"converted_to_client","lead_service": "social_media_management"|"content_creation"|"photography_video"|"paid_advertising"|"branding"|"website"|"marketing_audit","lead_source": "referral"|"instagram"|"x"|"linkedin"|"tiktok"|"snapchat"|"website"|"google_maps"|"cold_outreach"|"event"|"other","lead_stage": "new"|"contacted"|"interested"|"meeting"|"proposal"|"negotiation"|"won"|"lost","project_status": "active"|"on_hold"|"completed"|"cancelled","task_event_kind": "comment"|"status_changed"|"internal_approved"|"changes_requested"|"client_approved"|"delivered"|"delivery_link_changed"|"reopened"|"blocked"|"unblocked"|"reassigned"|"links_changed","task_kind": "script"|"design"|"video"|"copy"|"other","task_link_kind": "reference"|"draft","task_status": "todo"|"in_progress"|"internal_review"|"changes_requested"|"client_review"|"approved"|"delivered"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -452,7 +570,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["pending", "active", "deactivated"],"app_locale": ["en", "ar"],"app_role": ["admin", "strategist", "project_manager", "member"],"client_status": ["active", "paused", "former"],"follow_up_priority": ["low", "normal", "high"],"follow_up_status": ["pending", "in_progress", "completed", "cancelled"],"follow_up_type": ["call", "email", "meeting", "message", "other"],"lead_activity_kind": ["created", "note", "stage_changed", "owner_changed", "archived", "restored", "follow_up_completed", "contract_confirmed", "converted_to_client"],"lead_service": ["social_media_management", "content_creation", "photography_video", "paid_advertising", "branding", "website", "marketing_audit"],"lead_source": ["referral", "instagram", "x", "linkedin", "tiktok", "snapchat", "website", "google_maps", "cold_outreach", "event", "other"],"lead_stage": ["new", "contacted", "interested", "meeting", "proposal", "negotiation", "won", "lost"]
+            "account_status": ["pending", "active", "deactivated"],"app_locale": ["en", "ar"],"app_role": ["admin", "strategist", "project_manager", "member"],"client_status": ["active", "paused", "former"],"feedback_source": ["internal", "client"],"follow_up_priority": ["low", "normal", "high"],"follow_up_status": ["pending", "in_progress", "completed", "cancelled"],"follow_up_type": ["call", "email", "meeting", "message", "other"],"lead_activity_kind": ["created", "note", "stage_changed", "owner_changed", "archived", "restored", "follow_up_completed", "contract_confirmed", "converted_to_client"],"lead_service": ["social_media_management", "content_creation", "photography_video", "paid_advertising", "branding", "website", "marketing_audit"],"lead_source": ["referral", "instagram", "x", "linkedin", "tiktok", "snapchat", "website", "google_maps", "cold_outreach", "event", "other"],"lead_stage": ["new", "contacted", "interested", "meeting", "proposal", "negotiation", "won", "lost"],"project_status": ["active", "on_hold", "completed", "cancelled"],"task_event_kind": ["comment", "status_changed", "internal_approved", "changes_requested", "client_approved", "delivered", "delivery_link_changed", "reopened", "blocked", "unblocked", "reassigned", "links_changed"],"task_kind": ["script", "design", "video", "copy", "other"],"task_link_kind": ["reference", "draft"],"task_status": ["todo", "in_progress", "internal_review", "changes_requested", "client_review", "approved", "delivered", "cancelled"]
           }
         }
 } as const
