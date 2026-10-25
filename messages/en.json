@@ -55,11 +55,17 @@
     "signingIn": "Signing in…",
     "signOut": "Sign out",
     "setPasswordTitle": "Set your password",
-    "setPasswordDescription": "Choose a password to finish accepting your invitation.",
+    "setPasswordDescription": "Choose a new password for your HouseMedia account.",
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
     "passwordHint": "At least 10 characters, with upper- and lower-case letters and a number.",
-    "savePassword": "Save password and continue"
+    "savePassword": "Save password and continue",
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotDescription": "Enter the email of your team account. We will send you a link to choose a new password.",
+    "sendResetLink": "Send reset link",
+    "sendingLink": "Sending…",
+    "backToSignIn": "Back to sign in"
   },
   "Account": {
     "title": "Account status",
@@ -81,7 +87,7 @@
     "emailNotConfirmed": "This email address has not been confirmed yet. Use the link in your invitation email.",
     "rateLimited": "Too many attempts. Please wait a moment and try again.",
     "signInFailed": "Sign-in failed. Please try again.",
-    "invalidLink": "This link is invalid or has expired. Ask an administrator for a new invitation.",
+    "invalidLink": "This link is invalid or has expired. Request a new password-reset link, or ask an administrator for a new invitation.",
     "passwordRules": "Use at least 10 characters, including upper- and lower-case letters and a number.",
     "passwordMismatch": "The passwords do not match.",
     "samePassword": "Choose a password different from your current one.",
@@ -168,7 +174,8 @@
     "linkRemoved": "Link removed.",
     "commentAdded": "Comment added.",
     "blockerSet": "Task marked as blocked.",
-    "blockerCleared": "Blocker cleared."
+    "blockerCleared": "Blocker cleared.",
+    "resetLinkSent": "If an account exists for this email, a reset link is on its way. Check your inbox (and spam folder). The link expires in one hour."
   },
   "Dashboard": {
     "title": "Sales overview",

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { ActionMessage, SubmitButton, useFieldError } from "@/components/form-controls";
 import { Alert, Field, inputStyles } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import type { ActionState } from "@/lib/forms";
 import { signIn } from "../actions";
 
@@ -50,6 +51,9 @@ export function LoginForm() {
       <SubmitButton className="w-full" pendingLabel={t("signingIn")}>
         {t("signIn")}
       </SubmitButton>
+      <p className="text-center text-sm">
+        <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">{t("forgotLink")}</Link>
+      </p>
     </form>
   );
 }

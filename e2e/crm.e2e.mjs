@@ -47,7 +47,7 @@ const ALPHA = `E2E Alpha ${tag}`;
 const BETA = `E2E Beta ${tag}`;
 const GAMMA = `E2E Gamma ${tag}`;
 
-async function mailLink(email) {
+async function mailLink(email, type = "invite") {
   const mail = status.MAILPIT_URL ?? status.INBUCKET_URL;
   for (let i = 0; i < 40; i += 1) {
     const res = await fetch(`${mail}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
@@ -55,12 +55,12 @@ async function mailLink(email) {
     const message = list.messages?.[0];
     if (message) {
       const full = await (await fetch(`${mail}/api/v1/message/${message.ID}`)).json();
-      const href = full.HTML.match(/href="([^"]*token_hash=[^"]*)"/)?.[1];
+      const href = full.HTML.match(new RegExp(`href="([^"]*token_hash=[^"]*type=${type})"`))?.[1];
       if (href) return href.replaceAll("&amp;", "&");
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`no invitation email for ${email}`);
+  throw new Error(`no ${type} email for ${email}`);
 }
 
 async function signIn(page, email, password) {
@@ -90,7 +90,7 @@ if (sql("select count(*) from private.bootstrap_state") !== "1") {
 const ADMIN = await ensureTestAccount(status, "e2e-admin@example.com", ["admin"]);
 
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-const memberPassword = newPassword();
+let memberPassword = newPassword();
 
 try {
   const anon = await (await browser.newContext()).newPage();
@@ -135,6 +135,39 @@ try {
 
   await member.goto(`${BASE}/en/settings/team`);
   check(await appears(member.getByText("Administrators only")), "T5 a member sees no team administration");
+
+  // ---- Password reset ("Forgot your password?") ----------------------------------------------------------
+  const neutral = "If an account exists for this email";
+  const resetPage = await (await browser.newContext()).newPage();
+  await resetPage.goto(`${BASE}/en/login`);
+  await resetPage.getByRole("link", { name: "Forgot your password?" }).click();
+  await resetPage.waitForURL(/\/en\/forgot-password$/, { timeout: 15000 });
+  await resetPage.fill("#email", `nobody-${tag}@example.com`);
+  await resetPage.getByRole("button", { name: "Send reset link" }).click();
+  check(await appears(resetPage.getByText(neutral)), "PR1 an unknown address gets the same neutral answer (no account discovery)");
+  await resetPage.reload();
+  await resetPage.fill("#email", MEMBER);
+  await resetPage.getByRole("button", { name: "Send reset link" }).click();
+  check(await appears(resetPage.getByText(neutral)), "PR2 a member requests a reset link");
+  const resetLink = await mailLink(MEMBER, "recovery");
+  check(new URL(resetLink).origin === new URL(BASE).origin && new URL(resetLink).pathname === "/en/auth/confirm",
+    "PR3 the emailed link points at this site's confirm route", new URL(resetLink).pathname);
+  await resetPage.goto(resetLink);
+  await resetPage.waitForURL(/\/auth\/set-password$/, { timeout: 15000 });
+  memberPassword = newPassword();
+  await resetPage.fill("#password", memberPassword);
+  await resetPage.fill("#confirm", memberPassword);
+  await Promise.all([resetPage.waitForURL((url) => !url.pathname.includes("set-password"), { timeout: 15000 }), resetPage.click("button[type=submit]")]);
+  check(new URL(resetPage.url()).pathname === "/en", "PR4 the link lets the member choose a new password and continue", resetPage.url());
+  await resetPage.context().close();
+  const reuse = await (await browser.newContext()).newPage();
+  await reuse.goto(resetLink);
+  await reuse.waitForURL(/\/login/, { timeout: 15000 }).catch(() => {});
+  check(new URL(reuse.url()).searchParams.get("error") === "link" && await appears(reuse.getByText("This link is invalid or has expired")),
+    "PR5 a reset link works only once", reuse.url());
+  await signIn(reuse, MEMBER, memberPassword);
+  check(new URL(reuse.url()).pathname === "/en", "PR6 the member signs in with the new password", reuse.url());
+  await reuse.context().close();
 
   // ---- Leads: create, persist, edit ------------------------------------------------------------------
   await admin.goto(`${BASE}/en/leads/new`);

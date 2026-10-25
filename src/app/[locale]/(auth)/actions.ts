@@ -34,6 +34,18 @@ export async function signIn(_prev: ActionState, form: FormData): Promise<Action
   return redirect({ href: safeNext(text(form, "next", 500)), locale });
 }
 
+// The answer is the same whether or not an account exists for the address, so the form cannot be used to
+// discover team members. Supabase Auth rate-limits the emails.
+export async function requestPasswordReset(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const email = text(form, "email", 320)?.toLowerCase() ?? "";
+  if (!EMAIL_PATTERN.test(email)) return { fieldErrors: { email: "emailInvalid" } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error?.status === 429) return { error: "rateLimited" };
+  return { ok: true, message: "resetLinkSent" };
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

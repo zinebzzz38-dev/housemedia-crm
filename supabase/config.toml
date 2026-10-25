@@ -255,6 +255,12 @@ otp_expiry = 3600
 subject = "You have been invited to HouseMedia CRM"
 content_path = "./supabase/templates/invite.html"
 
+# HouseMedia: password reset ("Forgot your password?"). The link is built from site_url (not from the request), lands
+# on /<locale>/auth/confirm with type=recovery, and continues to /auth/set-password.
+[auth.email.template.recovery]
+subject = "Reset your HouseMedia CRM password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

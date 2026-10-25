@@ -6,7 +6,7 @@ import { routing } from "./i18n/routing";
 const handleI18nRouting = createMiddleware(routing);
 
 // Pages that work without a session. Everything else under /<locale> requires one.
-const PUBLIC_PATHS = ["/login", "/auth/confirm"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm"];
 
 // Pages a signed-in account that is not active (pending, deactivated, or without a profile) may still open:
 // the account status page, and setting a password (an owner finishing an invite before the bootstrap).
@@ -28,7 +28,11 @@ export default async function proxy(request: NextRequest) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return response;
+  // Fail closed: without its configuration the app cannot check sessions, so it serves nothing.
+  if (!url || !key) {
+    console.error("Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; see docs/release/ENVIRONMENT_CONFIGURATION.md");
+    return new NextResponse("Service unavailable: the server is not configured.", { status: 503 });
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {
