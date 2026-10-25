@@ -237,6 +237,46 @@ try {
     }
     check(conversionCounts(lead) === "1/1/1", `${label}: one client, one private row, one activity`, conversionCounts(lead));
   }
+
+  // ---- Concurrent workflow actions on one task (design 08 rev. 4, §4.2 / §9.5) ----------------------------
+  // The second request waits for the first one's row lock, then the guard checks its transition against the
+  // committed state: an action that is no longer allowed fails, and no duplicate or contradictory history is left.
+  const asAdminSql = (query) => sql(`${asAdmin} ${query}`).split("\n").filter((l) => /^[0-9a-f-]{36}$/.test(l))[0];
+  const raceClient = asAdminSql(`insert into public.clients (name) values ('Race client') returning id;`);
+  const raceProject = asAdminSql(`insert into public.projects (client_id, name) values ('${raceClient}', 'Race project') returning id;`);
+  const taskIn = (state) => {
+    const id = asAdminSql(`insert into public.tasks (project_id, title, kind, assigned_to) values ('${raceProject}', 'Race ${state}', 'video', ${uid("admin2@hm.test")}) returning id;`);
+    sql(`${asAdmin} select public.start_task('${id}'); select public.submit_task('${id}');
+         ${state === "approved" ? `select public.review_task('${id}', 'approve_without_client');` : ""}`);
+    return id;
+  };
+  const taskRow = (id) => sql(`select status || '|' || (approved_at is not null) || '|' || (delivered_at is not null) || '|' || coalesce(delivery_url, '-')
+    || '|' || (select count(*) from public.task_events e where e.task_id = t.id) from public.tasks t where id = '${id}'`);
+  const events = (id) => Number(taskRow(id).split("|")[4]);
+  const taskRaces = [
+    ["T1 two identical approvals at the same time", "internal_review",
+      (id) => `select public.review_task('${id}', 'send_to_client');`, (id) => `select public.review_task('${id}', 'send_to_client');`,
+      false, (id, base) => taskRow(id) === `client_review|false|false|-|${base + 1}`],
+    ["T2 a delivery holding the task while the manager reopens it", "approved",
+      (id) => `select public.deliver_task('${id}', 'https://drive.example/race');`, (id) => `select public.reopen_task('${id}', 'client', 'late change');`,
+      true, (id, base) => taskRow(id) === `changes_requested|false|false|https://drive.example/race|${base + 2}`],
+    ["T3 a reopen holding the task while the owner delivers", "approved",
+      (id) => `select public.reopen_task('${id}', 'internal', 'not right');`, (id) => `select public.deliver_task('${id}', 'https://drive.example/race');`,
+      false, (id, base) => taskRow(id) === `changes_requested|false|false|-|${base + 1}`],
+  ];
+  for (const [label, state, first, second, secondAllowed, finalOk] of taskRaces) {
+    const id = taskIn(state);
+    const base = events(id);
+    const app = `task-${label.slice(0, 2).toLowerCase()}`;
+    const a = session(`${app}-a`, `${asAdmin} begin; ${first(id)} select pg_sleep(6); commit;`);
+    await waitFor(sleeping(`${app}-a`), `${app}-a to hold the task`);
+    const b = session(`${app}-b`, `${asAdmin} ${second(id)}`);
+    await waitFor(blockedOnLock(`${app}-b`), `${app}-b to wait for the first action`);
+    const [ra, rb] = await Promise.all([a, b]);
+    check(ra.ok, `${label}: the first action succeeds`, ra.stderr);
+    check(rb.ok === secondAllowed, `${label}: the second ${secondAllowed ? "is still valid and succeeds" : "is refused against the new state"}`, rb.stderr || rb.stdout);
+    check(finalOk(id, base), `${label}: consistent final state and exactly one history event per applied action`, taskRow(id));
+  }
 } catch (error) {
   failed += 1;
   console.log(`not ok - harness error: ${error.message}`);

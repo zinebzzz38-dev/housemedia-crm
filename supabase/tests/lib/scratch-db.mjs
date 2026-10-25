@@ -12,7 +12,11 @@ import { join } from "node:path";
 const LOCAL_DB = "supabase_db_housemedia-crm";
 const MIGRATIONS = join(import.meta.dirname, "..", "..", "migrations");
 
-export async function startScratchDb() {
+/**
+ * @param {{ until?: string }} [options] `until`: apply migrations only up to and including this file name; the rest
+ *   are returned as `pending` and applied by `applyPending()` (upgrade tests).
+ */
+export async function startScratchDb({ until } = {}) {
   const name = `hm-scratch-${randomUUID().slice(0, 8)}`;
   const image = execFileSync("docker", ["inspect", LOCAL_DB, "--format", "{{.Config.Image}}"], { encoding: "utf8" }).trim();
 
@@ -75,15 +79,24 @@ export async function startScratchDb() {
       "-c", "select string_agg(pg_get_functiondef(p.oid), E';\\n') || ';' from pg_proc p where p.pronamespace = 'auth'::regnamespace and p.proname in ('uid', 'role', 'jwt')",
     ], { encoding: "utf8" }).trim();
     sql(authFunctions, "supabase_admin");
-    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
-    for (const file of files) {
-      try {
-        sql(readFileSync(join(MIGRATIONS, file), "utf8"));
-      } catch (error) {
-        throw new Error(`migration ${file} failed: ${error.stderr ?? error.message}`);
+    const all = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+    if (until && !all.includes(until)) throw new Error(`unknown migration ${until}`);
+    const files = until ? all.slice(0, all.indexOf(until) + 1) : all;
+    // singleTransaction: each file inside BEGIN … COMMIT, as `supabase db push` applies a migration.
+    const apply = (list, singleTransaction = false) => {
+      for (const file of list) {
+        const body = readFileSync(join(MIGRATIONS, file), "utf8");
+        try {
+          sql(singleTransaction ? `begin;\n${body}\ncommit;` : body);
+        } catch (error) {
+          throw new Error(`migration ${file} failed: ${error.stderr ?? error.message}`);
+        }
       }
-    }
-    return { name, sql, session, stop, migrations: files.length };
+    };
+    apply(files);
+    const pending = all.slice(files.length);
+    const applyPending = ({ singleTransaction = false } = {}) => apply(pending, singleTransaction);
+    return { name, sql, session, stop, migrations: files.length, pending, applyPending };
   } catch (error) {
     stop();
     throw error;
