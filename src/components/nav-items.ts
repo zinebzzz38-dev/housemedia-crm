@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarClock,
   ClipboardCheck,
   FileText,
@@ -13,6 +14,7 @@ export type NavItem = {
   href: string;
   labelKey:
     | "dashboard"
+    | "clients"
     | "leads"
     | "pipeline"
     | "followUps"
@@ -24,6 +26,7 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { href: "/", labelKey: "dashboard", icon: LayoutDashboard },
+  { href: "/clients", labelKey: "clients", icon: Building2 },
   { href: "/leads", labelKey: "leads", icon: Users },
   { href: "/pipeline", labelKey: "pipeline", icon: SquareKanban },
   { href: "/follow-ups", labelKey: "followUps", icon: CalendarClock },

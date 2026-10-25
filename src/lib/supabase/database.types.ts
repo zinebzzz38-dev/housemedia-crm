@@ -36,6 +36,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"client_private": {
+                  Row: {
+                    "client_id": string,"contact_name": string | null,"email": string | null,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  Insert: {
+                    "client_id": string,"contact_name"?: string | null,"email"?: string | null,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "client_id"?: string,"contact_name"?: string | null,"email"?: string | null,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_private_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: true
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_private_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clients": {
+                  Row: {
+                    "archived_at": string | null,"archived_by": string | null,"city": string | null,"country_code": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"source_lead_id": string | null,"status": Database["public"]['Enums']["client_status"],"updated_at": string,"website": string | null
+                  }
+                  Insert: {
+                    "archived_at"?: string | null,"archived_by"?: string | null,"city"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by": string,"id"?: string,"name": string,"source_lead_id"?: string | null,"status"?: Database["public"]['Enums']["client_status"],"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"archived_by"?: string | null,"city"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"source_lead_id"?: string | null,"status"?: Database["public"]['Enums']["client_status"],"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clients_archived_by_fkey"
+      columns: ["archived_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clients_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clients_source_lead_id_fkey"
+      columns: ["source_lead_id"]
+isOneToOne: true
+      referencedRelation: "leads"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"follow_ups": {
                   Row: {
                     "assigned_to": string,"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string,"description": string | null,"due_at": string,"id": string,"lead_id": string,"priority": Database["public"]['Enums']["follow_up_priority"],"status": Database["public"]['Enums']["follow_up_status"],"title": string,"type": Database["public"]['Enums']["follow_up_type"],"updated_at": string
@@ -268,6 +324,11 @@ isOneToOne: false
             "change_lead_stage":
 { Args: { "lead": string,"new_stage": Database["public"]['Enums']["lead_stage"],"note"?: string }; Returns: undefined
                            },
+"convert_lead_to_client":
+{ Args: { "lead": string }; Returns: {
+              "client_id": string,"created": boolean
+            }[]
+                           },
 "lead_stage_counts":
 { Args: { "include_archived"?: boolean }; Returns: {
               "stage": Database["public"]['Enums']["lead_stage"],"total": number
@@ -275,7 +336,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "pending"|"active"|"deactivated","app_locale": "en"|"ar","app_role": "admin"|"strategist"|"project_manager"|"member","follow_up_priority": "low"|"normal"|"high","follow_up_status": "pending"|"in_progress"|"completed"|"cancelled","follow_up_type": "call"|"email"|"meeting"|"message"|"other","lead_activity_kind": "created"|"note"|"stage_changed"|"owner_changed"|"archived"|"restored"|"follow_up_completed"|"contract_confirmed","lead_service": "social_media_management"|"content_creation"|"photography_video"|"paid_advertising"|"branding"|"website"|"marketing_audit","lead_source": "referral"|"instagram"|"x"|"linkedin"|"tiktok"|"snapchat"|"website"|"google_maps"|"cold_outreach"|"event"|"other","lead_stage": "new"|"contacted"|"interested"|"meeting"|"proposal"|"negotiation"|"won"|"lost"
+            "account_status": "pending"|"active"|"deactivated","app_locale": "en"|"ar","app_role": "admin"|"strategist"|"project_manager"|"member","client_status": "active"|"paused"|"former","follow_up_priority": "low"|"normal"|"high","follow_up_status": "pending"|"in_progress"|"completed"|"cancelled","follow_up_type": "call"|"email"|"meeting"|"message"|"other","lead_activity_kind": "created"|"note"|"stage_changed"|"owner_changed"|"archived"|"restored"|"follow_up_completed"|"contract_confirmed"|"converted_to_client","lead_service": "social_media_management"|"content_creation"|"photography_video"|"paid_advertising"|"branding"|"website"|"marketing_audit","lead_source": "referral"|"instagram"|"x"|"linkedin"|"tiktok"|"snapchat"|"website"|"google_maps"|"cold_outreach"|"event"|"other","lead_stage": "new"|"contacted"|"interested"|"meeting"|"proposal"|"negotiation"|"won"|"lost"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -391,7 +452,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["pending", "active", "deactivated"],"app_locale": ["en", "ar"],"app_role": ["admin", "strategist", "project_manager", "member"],"follow_up_priority": ["low", "normal", "high"],"follow_up_status": ["pending", "in_progress", "completed", "cancelled"],"follow_up_type": ["call", "email", "meeting", "message", "other"],"lead_activity_kind": ["created", "note", "stage_changed", "owner_changed", "archived", "restored", "follow_up_completed", "contract_confirmed"],"lead_service": ["social_media_management", "content_creation", "photography_video", "paid_advertising", "branding", "website", "marketing_audit"],"lead_source": ["referral", "instagram", "x", "linkedin", "tiktok", "snapchat", "website", "google_maps", "cold_outreach", "event", "other"],"lead_stage": ["new", "contacted", "interested", "meeting", "proposal", "negotiation", "won", "lost"]
+            "account_status": ["pending", "active", "deactivated"],"app_locale": ["en", "ar"],"app_role": ["admin", "strategist", "project_manager", "member"],"client_status": ["active", "paused", "former"],"follow_up_priority": ["low", "normal", "high"],"follow_up_status": ["pending", "in_progress", "completed", "cancelled"],"follow_up_type": ["call", "email", "meeting", "message", "other"],"lead_activity_kind": ["created", "note", "stage_changed", "owner_changed", "archived", "restored", "follow_up_completed", "contract_confirmed", "converted_to_client"],"lead_service": ["social_media_management", "content_creation", "photography_video", "paid_advertising", "branding", "website", "marketing_audit"],"lead_source": ["referral", "instagram", "x", "linkedin", "tiktok", "snapchat", "website", "google_maps", "cold_outreach", "event", "other"],"lead_stage": ["new", "contacted", "interested", "meeting", "proposal", "negotiation", "won", "lost"]
           }
         }
 } as const

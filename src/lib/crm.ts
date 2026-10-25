@@ -18,6 +18,8 @@ export const FOLLOW_UP_TYPES = Constants.public.Enums.follow_up_type;
 export const FOLLOW_UP_STATUSES = Constants.public.Enums.follow_up_status;
 export const FOLLOW_UP_PRIORITIES = Constants.public.Enums.follow_up_priority;
 export const APP_ROLES = Constants.public.Enums.app_role;
+export const CLIENT_STATUSES = Constants.public.Enums.client_status;
+export type ClientStatus = Enums["client_status"];
 
 export const OPEN_STAGES: LeadStage[] = ["new", "contacted", "interested", "meeting", "proposal", "negotiation"];
 
@@ -44,6 +46,12 @@ export const stageDot: Record<LeadStage, string> = {
   negotiation: "bg-orange-500",
   won: "bg-emerald-500",
   lost: "bg-rose-500",
+};
+
+export const clientStatusTone: Record<ClientStatus, BadgeTone> = {
+  active: "emerald",
+  paused: "amber",
+  former: "slate",
 };
 
 export const followUpStatusTone: Record<FollowUpStatus, BadgeTone> = {

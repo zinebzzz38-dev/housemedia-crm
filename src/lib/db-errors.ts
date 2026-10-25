@@ -23,6 +23,11 @@ const BY_MESSAGE: [RegExp, string][] = [
   [/Collaborators must be active/i, "collaboratorInactive"],
   [/lead_collaborators_pkey/i, "collaboratorExists"],
   [/already closed/i, "invitationClosed"],
+  [/Only a won lead with a confirmed contract can become a client/i, "clientNotEligible"],
+  [/takes its details from the lead/i, "clientDetailsFromLead"],
+  [/clients_source_lead_id_key/i, "clientExists"],
+  [/archived client cannot be edited/i, "clientArchivedReadOnly"],
+  [/Only administrators can create clients/i, "notAllowed"],
 ];
 
 export function dbErrorKey(error: DbError): string {

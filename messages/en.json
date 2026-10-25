@@ -17,7 +17,8 @@
     "reports": "Reports",
     "settings": "Settings",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "clients": "Clients"
   },
   "Language": {
     "label": "Language",
@@ -107,7 +108,11 @@
     "followUpNotAllowed": "Only the assignee or a manager of this lead can update this follow-up.",
     "collaboratorIsOwner": "The owner is already responsible for this lead.",
     "collaboratorInactive": "Only active team members can collaborate on a lead.",
-    "collaboratorExists": "This person is already a collaborator."
+    "collaboratorExists": "This person is already a collaborator.",
+    "clientNotEligible": "Only a won lead with a confirmed contract can become a client.",
+    "clientDetailsFromLead": "A client created from a lead takes its details from the lead.",
+    "clientExists": "This lead already has a client.",
+    "clientArchivedReadOnly": "This client is archived. Restore it before editing."
   },
   "Feedback": {
     "stageChanged": "Stage updated.",
@@ -124,7 +129,10 @@
     "rolesUpdated": "Roles updated.",
     "accountActivated": "Account activated.",
     "accountDeactivated": "Account deactivated.",
-    "profileSaved": "Profile saved."
+    "profileSaved": "Profile saved.",
+    "clientSaved": "Client saved.",
+    "clientArchived": "Client archived.",
+    "clientRestored": "Client restored."
   },
   "Dashboard": {
     "title": "Dashboard",
@@ -156,7 +164,8 @@
       "archived": "archived a lead",
       "restored": "restored a lead",
       "follow_up_completed": "completed a follow-up",
-      "contract_confirmed": "confirmed a contract"
+      "contract_confirmed": "confirmed a contract",
+      "converted_to_client": "created a client"
     }
   },
   "Leads": {
@@ -322,7 +331,8 @@
       "archived": "archived this lead",
       "restored": "restored this lead",
       "followUpCompleted": "completed a follow-up",
-      "contract_confirmed": "confirmed the contract"
+      "contract_confirmed": "confirmed the contract",
+      "converted_to_client": "created a client from this lead"
     }
   },
   "Pipeline": {
@@ -495,5 +505,63 @@
     "title": "Page not found",
     "description": "The page you are looking for doesn't exist or has moved.",
     "back": "Back to dashboard"
+  },
+  "Clients": {
+    "title": "Clients",
+    "description": "Clients you deliver work for. Contact details are visible to administrators only.",
+    "search": "Search clients",
+    "allStatuses": "All statuses",
+    "showArchived": "Show archived",
+    "apply": "Apply",
+    "newClient": "New client",
+    "newDescription": "Add a client that did not come through the sales pipeline. Won leads are converted from the lead page.",
+    "create": "Create client",
+    "save": "Save",
+    "saveContact": "Save contact details",
+    "loadError": "Clients could not be loaded. Refresh the page to try again.",
+    "emptyTitle": "No clients yet",
+    "noMatches": "No clients match these filters",
+    "emptyManager": "Convert a won lead with a confirmed contract from its page, or add a client directly.",
+    "emptyMember": "Clients you work on will appear here.",
+    "adminOnlyTitle": "Administrators only",
+    "adminOnlyDescription": "Only administrators can create clients.",
+    "detailTitle": "Client",
+    "backToClients": "All clients",
+    "archived": "Archived",
+    "fromLead": "From a lead",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archiveTitle": "Archive this client?",
+    "archiveDescription": "The client is hidden from active lists and becomes read-only. Nothing is deleted, and it can be restored.",
+    "archivedReadOnly": "This client is archived and read-only. Restore it to make changes.",
+    "created": "Client created.",
+    "alreadyExists": "This lead already has a client — here it is.",
+    "details": "Details",
+    "contact": "Contact (administrators only)",
+    "contactHint": "Not visible to designers and video editors.",
+    "about": "About",
+    "createdBy": "Created by",
+    "sourceLead": "Source lead",
+    "openLead": "Open the lead",
+    "openClient": "Open client",
+    "createFromLead": "Create client",
+    "convertTitle": "Create a client from this lead?",
+    "convertDescription": "The client's name, city, country, website and contact details are copied from the lead. The lead stays unchanged in Sales.",
+    "fields": {
+      "name": "Client name",
+      "city": "City",
+      "country": "Country",
+      "website": "Website",
+      "status": "Status",
+      "contactName": "Contact person",
+      "email": "Email",
+      "phone": "Phone",
+      "notes": "Internal notes"
+    },
+    "statuses": {
+      "active": "Active",
+      "paused": "Paused",
+      "former": "Former"
+    }
   }
 }

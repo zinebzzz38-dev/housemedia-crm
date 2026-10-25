@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { Archive, ArchiveRestore, ArrowLeft, BadgeCheck, CalendarPlus, ExternalLink, History, Pencil, StickyNote, UserPlus, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, BadgeCheck, Building2, CalendarPlus, ExternalLink, History, Pencil, StickyNote, UserPlus, X } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -17,6 +17,7 @@ import { getTeam, personLabel } from "@/lib/team";
 import {
   addCollaborator, addNote, changeStage, confirmContract, createFollowUp, removeCollaborator, setArchived,
 } from "../actions";
+import { convertLead } from "../../clients/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Leads");
@@ -76,6 +77,12 @@ async function LeadDetail({ params, searchParams }: Pick<PageProps<"/[locale]/le
   const closed = lead.stage === "won" || lead.stage === "lost";
   const canChangeStage = !stageLocked && (!closed || user.isLeadManager);
   const canConfirm = user.isAdmin && lead.stage === "won" && !lead.contract_confirmed_at;
+  // A won lead with a confirmed contract can become a client (admins; the database enforces the same rules).
+  const convertible = user.isAdmin && lead.stage === "won" && Boolean(lead.contract_confirmed_at);
+  const { data: existingClient } = convertible
+    ? await supabase.from("clients").select("id").eq("source_lead_id", lead.id).maybeSingle()
+    : { data: null };
+  const clients = await getTranslations("Clients");
   const activeTeam = team.filter((m) => m.status === "active").map((m) => ({ id: m.id, label: personLabel(m) }));
   const names = new Map(team.map((m) => [m.id, personLabel(m)]));
   const now = new Date();
@@ -137,6 +144,24 @@ async function LeadDetail({ params, searchParams }: Pick<PageProps<"/[locale]/le
                 title={t("confirmContractTitle")}
                 description={t("confirmContractDescription")}
                 confirmLabel={t("confirmContract")}
+                variant="primary"
+              />
+            </ActionForm>
+          )}
+          {convertible && existingClient && (
+            <Link href={`/clients/${existingClient.id}`} className={buttonStyles.primary}>
+              <Building2 aria-hidden className="size-4" />
+              {clients("openClient")}
+            </Link>
+          )}
+          {convertible && !existingClient && (
+            <ActionForm action={convertLead} messageClassName="mt-2 max-w-xs">
+              <input type="hidden" name="lead_id" value={lead.id} />
+              <ConfirmSubmit
+                label={<><Building2 aria-hidden className="size-4" />{clients("createFromLead")}</>}
+                title={clients("convertTitle")}
+                description={clients("convertDescription")}
+                confirmLabel={clients("createFromLead")}
                 variant="primary"
               />
             </ActionForm>
@@ -395,6 +420,7 @@ async function Timeline({ activities, names }: { activities: ActivityRow[]; name
       case "archived":
       case "restored":
       case "contract_confirmed":
+      case "converted_to_client":
         return t(a.kind);
       default:
         return a.kind;

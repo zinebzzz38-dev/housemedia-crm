@@ -195,6 +195,48 @@ try {
   const revoke = trySql(`update public.account_invitations set revoked_at = now() where email = 'expired@hm.test';
     insert into public.account_invitations (email, invited_by) values ('expired@hm.test', ${uid("admin2@hm.test")});`);
   check(revoke.ok, "E4 after revoking it, the email can be invited again", revoke);
+
+  // ---- Concurrent lead-to-client conversion (design 08 rev. 4, §9.1 T4) -------------------------------
+  // Each session acts like a PostgREST request from the active admin: JWT claims, then role authenticated.
+  const asAdmin = `do $$ begin perform set_config('request.jwt.claims',
+      (select json_build_object('role', 'authenticated', 'sub', id)::text from public.profiles where email = 'admin2@hm.test'), false);
+    end $$; set role authenticated;`;
+  const wonLead = (name) =>
+    sql(`insert into public.leads (company_name, contact_name, email, city, owner_id, created_by, sourced_by)
+         values ('${name}', 'Contact', 'contact@${name.toLowerCase()}.test', 'Riyadh', ${uid("admin2@hm.test")}, ${uid("admin2@hm.test")}, ${uid("admin2@hm.test")})
+         returning id;`).split("\n")[0];
+  const confirmWon = (id) => sql(`update public.leads set stage = 'won', contract_confirmed_at = now() where id = '${id}';`);
+  const conversionCounts = (id) =>
+    sql(`select (select count(*) from public.clients where source_lead_id = '${id}') || '/' ||
+                (select count(*) from public.client_private p join public.clients c on c.id = p.client_id where c.source_lead_id = '${id}') || '/' ||
+                (select count(*) from public.lead_activities where lead_id = '${id}' and kind = 'converted_to_client')`);
+  const rpcResult = (out) => out.split("\n").find((l) => /\|(true|false)$/.test(l)) ?? "";
+
+  const conversionRaces = [
+    ["C1 two RPC conversions at the same time", "rpc", "rpc"],
+    ["C2 a direct insert holding the lead while the RPC converts it", "direct", "rpc"],
+    ["C3 an RPC conversion holding the lead while a direct insert tries", "rpc", "direct"],
+  ];
+  for (const [label, first, second] of conversionRaces) {
+    const lead = wonLead(`Race${conversionRaces.findIndex((r) => r[0] === label)}`);
+    confirmWon(lead);
+    const call = (kind) => kind === "rpc"
+      ? `select client_id || '|' || created from public.convert_lead_to_client('${lead}');`
+      : `insert into public.clients (source_lead_id) values ('${lead}') returning id || '|true';`;
+    const a = session("conv-a", `${asAdmin} begin; ${call(first)} select pg_sleep(6); commit;`);
+    await waitFor(sleeping("conv-a"), "conv-a to hold the new client row");
+    const b = session("conv-b", `${asAdmin} ${call(second)}`);
+    await waitFor(blockedOnLock("conv-b"), "conv-b to wait for the first conversion");
+    const [ra, rb] = await Promise.all([a, b]);
+    const clientId = sql(`select id from public.clients where source_lead_id = '${lead}'`);
+    check(ra.ok && rpcResult(ra.stdout) === `${clientId}|true`, `${label}: the first request creates the client`, ra.stdout || ra.stderr);
+    if (second === "rpc") {
+      check(rb.ok && rpcResult(rb.stdout) === `${clientId}|false`, `${label}: the second returns the same client with created = false`, rb.stdout || rb.stderr);
+    } else {
+      check(!rb.ok && rb.stderr.includes("clients_source_lead_id_key"), `${label}: the second gets a unique violation`, rb.stderr || rb.stdout);
+    }
+    check(conversionCounts(lead) === "1/1/1", `${label}: one client, one private row, one activity`, conversionCounts(lead));
+  }
 } catch (error) {
   failed += 1;
   console.log(`not ok - harness error: ${error.message}`);

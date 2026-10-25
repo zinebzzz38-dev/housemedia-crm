@@ -1,50 +1,29 @@
 // HouseMedia CRM — browser end-to-end test against the app running on Supabase LOCAL.
 //
 //   npm run start:local          (in another terminal: production build on http://localhost:3000)
-//   npm run test:e2e:app         (asks for the local admin's password at a hidden prompt)
+//   npm run test:e2e:app
 //
-// The test signs in as the local admin owner.local@example.com with the password you give it
-// (E2E_OWNER_PASSWORD, or the hidden prompt). It never changes that password. If the local database has no
-// admin yet, it performs the documented first-admin bootstrap for that account with the same password.
+// Signs in as the local test admin e2e-admin@example.com (created and reset by e2e/lib/local-accounts.mjs; the real
+// local admin owner.local@example.com is never touched). The local database must already have its first admin
+// (see README, "First administrator").
 //
 // Drives the installed Microsoft Edge (playwright-core, no browser download). Refuses to run unless the
 // Supabase API is local. Keys and passwords are never printed.
 //
 // Local state this test leaves on purpose (the database forbids deleting them):
-//   * the local owner account owner.local@example.com, bootstrapped as first admin on the first run;
-//   * one invited member per run (deactivated at the end) and their accepted invitation.
-// Leads, follow-ups and activity created by the run are deleted at the end (trusted local session).
+//   * one invited member per run (deactivated at the end) and their accepted invitation;
+//   * the e2e test accounts (active, random passwords reset on each run).
+// Leads, clients, follow-ups and activity created by the run are deleted at the end (trusted local session).
 
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright-core";
-import { askHidden } from "../scripts/lib/hidden-prompt.mjs";
+import { ensureTestAccount, lit, localSql as sql, localStatus } from "./lib/local-accounts.mjs";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const OWNER = "owner.local@example.com";
-const DB = "supabase_db_housemedia-crm";
 
-const status = JSON.parse(
-  execFileSync("npx", ["--no-install", "supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    shell: process.platform === "win32",
-    stdio: ["ignore", "pipe", "ignore"],
-  }),
-);
-if (!["127.0.0.1", "localhost"].includes(new URL(status.API_URL).hostname)) throw new Error("Supabase API is not local");
+const status = localStatus();
 if (!["127.0.0.1", "localhost"].includes(new URL(BASE).hostname)) throw new Error("App URL is not local");
-
-const sql = (query) =>
-  execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres", "-X", "-At", "-q", "-v", "ON_ERROR_STOP=1"], {
-    input: query,
-    encoding: "utf8",
-  }).trim();
-const lit = (v) => `'${String(v).replaceAll("'", "''")}'`;
-
-const authAdmin = createClient(status.API_URL, status.SECRET_KEY ?? status.SERVICE_ROLE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-}).auth.admin;
 
 let count = 0;
 let failed = 0;
@@ -66,6 +45,7 @@ const tag = randomUUID().slice(0, 6);
 const MEMBER = `e2e-member-${tag}@example.com`;
 const ALPHA = `E2E Alpha ${tag}`;
 const BETA = `E2E Beta ${tag}`;
+const GAMMA = `E2E Gamma ${tag}`;
 
 async function mailLink(email) {
   const mail = status.MAILPIT_URL ?? status.INBUCKET_URL;
@@ -103,23 +83,11 @@ const tomorrowAt = (hour) => {
   return `${d.toISOString().slice(0, 10)}T${String(hour).padStart(2, "0")}:00`;
 };
 
-// The local admin's own password: provided, never generated or changed by this test.
-const ownerPassword = process.env.E2E_OWNER_PASSWORD
-  ?? (process.stdin.isTTY ? await askHidden(`Password of the local admin ${OWNER}: `) : "");
-if (!ownerPassword) {
-  console.error(`Set E2E_OWNER_PASSWORD (or run in an interactive terminal) to the password of ${OWNER}.`);
+if (sql("select count(*) from private.bootstrap_state") !== "1") {
+  console.error("The local database has no first administrator yet. Follow README → First administrator, then rerun.");
   process.exit(1);
 }
-if (sql("select count(*) from private.bootstrap_state") === "1") {
-  const probe = createClient(status.API_URL, status.PUBLISHABLE_KEY ?? status.ANON_KEY, { auth: { persistSession: false } });
-  const { error } = await probe.auth.signInWithPassword({ email: OWNER, password: ownerPassword });
-  if (error) {
-    console.error(`That is not the current password of ${OWNER} on Supabase Local. Nothing was run.`);
-    console.error("Set a new one with: npm run local:set-password");
-    process.exit(1);
-  }
-  await probe.auth.signOut();
-}
+const ADMIN = await ensureTestAccount(status, "e2e-admin@example.com", ["admin"]);
 
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const memberPassword = newPassword();
@@ -137,43 +105,16 @@ try {
   check(pageHtml === 307 || pageHtml === 308, "U2 protected pages answer with a redirect, not content", pageHtml);
 
   await anon.goto(`${BASE}/en/login`);
-  await anon.fill("#email", OWNER);
+  await anon.fill("#email", ADMIN.email);
   await anon.fill("#password", "Wrong-password-123");
   await anon.click("button[type=submit]");
   await anon.getByText("The email or password is incorrect.").waitFor({ timeout: 10000 });
   check(true, "U3 a wrong password shows a clear error");
 
-  // ---- First admin: documented bootstrap procedure (local only) -------------------------------------
-  const bootstrapped = sql("select count(*) from private.bootstrap_state") === "1";
-  const pendingOwnerId = sql(`select id from public.profiles where email = ${lit(OWNER)} and status = 'pending'`);
-  if (!bootstrapped && pendingOwnerId) {
-    // The owner accepted earlier but the bootstrap was not run yet: same procedure from step 3, signing in
-    // with the password provided (set it first with `npm run local:set-password` if needed).
-    await signIn(admin, OWNER, ownerPassword);
-    // The server streams the redirect for non-active accounts, so wait for it.
-    await admin.waitForURL(/\/en\/account$/, { timeout: 15000 }).catch(() => {});
-    check(new URL(admin.url()).pathname === "/en/account", "B1 a confirmed account without an admin invitation stays pending", admin.url());
-    sql(`select private.bootstrap_first_admin(${lit(OWNER)})`);
-    await admin.goto(`${BASE}/en`);
-    check(new URL(admin.url()).pathname === "/en", "B2 after the bootstrap the owner reaches the dashboard", admin.url());
-  } else if (!bootstrapped) {
-    // 1. Invite the owner through the Auth admin API (what Studio's "Invite user" does).
-    const { error } = await authAdmin.inviteUserByEmail(OWNER, { redirectTo: `${BASE}/en/auth/confirm` });
-    if (error) throw new Error(`owner invite failed: ${error.code ?? error.status}`);
-    // 2. The owner accepts and sets a password: no invitation row exists, so the account stays pending.
-    await acceptInvitation(admin, OWNER, ownerPassword);
-    await admin.waitForURL(/\/en\/account$/, { timeout: 15000 }).catch(() => {});
-    check(new URL(admin.url()).pathname === "/en/account", "B1 an accepted Auth invite without an admin invitation stays pending", admin.url());
-    // 3. Trusted SQL session (database owner): the one-time bootstrap.
-    sql(`select private.bootstrap_first_admin(${lit(OWNER)})`);
-    await admin.goto(`${BASE}/en`);
-    check(new URL(admin.url()).pathname === "/en", "B2 after the bootstrap the owner reaches the dashboard", admin.url());
-  } else {
-    const ownerId = sql(`select id from public.profiles where email = ${lit(OWNER)}`);
-    if (!ownerId) throw new Error(`bootstrap was done for another account; this test expects ${OWNER}`);
-    await signIn(admin, OWNER, ownerPassword);
-    check(new URL(admin.url()).pathname === "/en", "B2 the owner signs in and reaches the dashboard", admin.url());
-  }
+  // ---- Admin signs in ---------------------------------------------------------------------------------
+  // (The first-admin bootstrap itself is covered by pgTAP A3–A6 and the multi-session race R1.)
+  await signIn(admin, ADMIN.email, ADMIN.password);
+  check(new URL(admin.url()).pathname === "/en", "B2 the admin signs in and reaches the home page", admin.url());
 
   // ---- Team: invite a member through the UI ---------------------------------------------------------
   await admin.goto(`${BASE}/en/settings/team`);
@@ -217,14 +158,14 @@ try {
   const betaId = betaUrl.split("/").pop();
   const alphaId = alphaUrl.split("/").pop();
   check(sql(`select owner_id::text || '|' || created_by::text || '|' || sourced_by::text from public.leads where id = ${lit(betaId)}`)
-    === `${memberId}|${sql(`select id from public.profiles where email = ${lit(OWNER)}`)}|${sql(`select id from public.profiles where email = ${lit(OWNER)}`)}`,
+    === `${memberId}|${ADMIN.id}|${ADMIN.id}`,
     "L2 an admin assigns a lead to a member; created_by and sourced_by stay the admin");
 
   await admin.goto(`${alphaUrl}/edit`);
   await admin.fill("#city", "Dammam");
   await Promise.all([admin.waitForURL(/notice=saved/, { timeout: 15000 }), admin.getByRole("button", { name: "Save changes" }).click()]);
   await admin.goto(alphaUrl);
-  check((await admin.locator("main").innerText()).includes("Dammam"), "L3 an edit persists after refresh");
+  check(await appears(admin.getByText("Dammam").first()), "L3 an edit persists after refresh");
 
   // ---- Visibility -----------------------------------------------------------------------------------
   await member.goto(`${BASE}/en/leads?q=${tag}`);
@@ -268,7 +209,7 @@ try {
   check(sql(`select from_stage || '>' || to_stage || '|' || note from public.lead_stage_history where lead_id = ${lit(alphaId)} and from_stage is not null`)
     === "new>contacted|Called the office", "P2 the stage history records the change and the note");
   await admin.goto(alphaUrl);
-  check((await admin.locator("main").innerText()).includes("New → Contacted"), "P3 the stage history is shown on the lead");
+  check(await appears(admin.getByText("New → Contacted")), "P3 the stage history is shown on the lead");
 
   // ---- Collaborators and follow-ups ------------------------------------------------------------------
   await admin.selectOption("#collaborator", memberId);
@@ -304,7 +245,7 @@ try {
   await memberApi.auth.signInWithPassword({ email: MEMBER, password: memberPassword });
   const r1 = await memberApi.from("follow_ups").update({ due_at: new Date().toISOString() }).eq("title", `Send proposal ${tag}`).select("id");
   check(r1.error?.message?.includes("only change the status"), "R1 the assignee cannot change the due date", r1.error?.message);
-  const r2 = await memberApi.from("follow_ups").update({ assigned_to: sql(`select id from public.profiles where email = ${lit(OWNER)}`) }).eq("title", `Send proposal ${tag}`).select("id");
+  const r2 = await memberApi.from("follow_ups").update({ assigned_to: ADMIN.id }).eq("title", `Send proposal ${tag}`).select("id");
   check(Boolean(r2.error), "R2 the assignee cannot reassign the follow-up", r2.error?.message);
   const r3 = await memberApi.from("leads").update({ owner_id: memberId }).eq("id", alphaId).select("id");
   check(r3.error?.message?.includes("change the lead owner"), "R3 a collaborator cannot take ownership", r3.error?.message);
@@ -325,13 +266,34 @@ try {
   await admin.goto(`${BASE}/ar/pipeline`);
   check(await appears(admin.locator("h2", { hasText: "تم التواصل" })), "I2 pipeline stages are translated");
 
-  // ---- Last admin and deactivation -------------------------------------------------------------------
+  // ---- D-1 Clients: convert a won lead from its page ----------------------------------------------------
+  const gammaId = sql(`insert into public.leads (company_name, contact_name, email, city, country_code, owner_id, created_by, sourced_by)
+    values (${lit(GAMMA)}, 'Noura', ${lit(`noura-${tag}@example.com`)}, 'Khobar', 'SA', ${lit(ADMIN.id)}, ${lit(ADMIN.id)}, ${lit(ADMIN.id)}) returning id;`).split("\n")[0];
+  sql(`update public.leads set stage = 'won', contract_confirmed_at = now() where id = ${lit(gammaId)};`);
+  await admin.goto(`${BASE}/en/leads/${gammaId}`);
+  await admin.getByRole("button", { name: "Create client" }).click();
+  await Promise.all([
+    admin.waitForURL(/\/en\/clients\/[0-9a-f-]{36}\?notice=created$/, { timeout: 15000 }),
+    admin.locator("dialog[open]").getByRole("button", { name: "Create client" }).click(),
+  ]);
+  const gammaClientUrl = admin.url().split("?")[0];
+  check(await appears(admin.getByText("Client created.")) && await appears(admin.getByRole("heading", { level: 1, name: GAMMA })),
+    "C1 an admin converts a won lead with a confirmed contract from the lead page");
+  check((await admin.inputValue("#email")) === `noura-${tag}@example.com` && (await admin.inputValue("#contact_name")) === "Noura",
+    "C2 the client's contact details were copied from the lead");
+  await admin.goto(`${BASE}/en/leads/${gammaId}`);
+  check(await appears(admin.getByRole("link", { name: "Open client" })), "C3 the lead now links to its client instead of offering a second conversion");
+  check(await appears(admin.getByText("created a client from this lead")), "C4 the conversion is on the lead's timeline");
+  await member.goto(`${BASE}/en/clients`);
+  check(await appears(member.getByText("Clients you work on will appear here.")), "C5 a member without tasks sees no clients");
+  await member.goto(gammaClientUrl);
+  check((await member.locator("h1").innerText()).includes("Page not found"), "C6 a member cannot open a client they do not work for");
+
+  // ---- Deactivation ----------------------------------------------------------------------------------
+  // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the
+  // e2e test admin alongside the real one it cannot be reproduced here. The rule is covered by pgTAP E1–E3 and the
+  // concurrent races R2–R4 (npm run test:db, npm run test:db:concurrency).
   await admin.goto(`${BASE}/en/settings/team`);
-  const ownRow = admin.locator("li", { hasText: OWNER });
-  await ownRow.getByRole("button", { name: "Deactivate" }).click();
-  await admin.locator("dialog[open]").getByRole("button", { name: "Deactivate" }).click();
-  await admin.getByText("There must always be at least one active administrator.").waitFor({ timeout: 15000 });
-  check(true, "A1 the last admin cannot deactivate themselves (database refusal shown in the UI)");
 
   // Deactivation with an existing session: the member keeps a valid Auth session (and a form opened before
   // the change), which must stop working for every page, Server Action and database request.
@@ -392,7 +354,10 @@ try {
 } finally {
   await browser.close();
   // Leads are not deletable through the API; a trusted local session removes this run's test leads.
-  const removed = sql(`with d as (delete from public.leads where company_name in (${lit(ALPHA)}, ${lit(BETA)}, ${lit(`E2E Stale ${tag}`)}) returning 1) select count(*) from d`);
+  const testLeads = `select id from public.leads where company_name in (${lit(ALPHA)}, ${lit(BETA)}, ${lit(GAMMA)}, ${lit(`E2E Stale ${tag}`)})`;
+  sql(`delete from public.client_private where client_id in (select id from public.clients where source_lead_id in (${testLeads}));
+       delete from public.clients where source_lead_id in (${testLeads});`);
+  const removed = sql(`with d as (delete from public.leads where id in (${testLeads}) returning 1) select count(*) from d`);
   console.log(`# cleanup: removed ${removed} test lead(s) with their follow-ups and history`);
   console.log(`1..${count}`);
   if (failed) {
