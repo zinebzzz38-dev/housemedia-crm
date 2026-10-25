@@ -89,7 +89,8 @@ if (sql("select count(*) from private.bootstrap_state") !== "1") {
 }
 const ADMIN = await ensureTestAccount(status, "e2e-admin@example.com", ["admin"]);
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+// E2E_BROWSER_CHANNEL: "msedge" (default) or "chrome" — both drive the installed browser, no download.
+const browser = await chromium.launch({ channel: process.env.E2E_BROWSER_CHANNEL ?? "msedge", headless: true });
 let memberPassword = newPassword();
 
 try {
@@ -474,6 +475,16 @@ try {
     check(await noSideScroll(), `M5 ${path} fits 390 px`);
   }
   await phone.context().close();
+
+  // The admin's wide screens on a phone: tables scroll inside their card, the page itself never scrolls sideways.
+  const adminPhone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await admin.context().storageState() })).newPage();
+  const projectPath = new URL(await member.locator("nav a[href*='/projects/']").first().getAttribute("href").catch(() => null) ?? "/en", BASE).pathname;
+  for (const path of ["/en/settings/team", "/ar/settings/team", "/en/leads", "/en/pipeline", projectPath, `/ar${new URL(taskUrl).pathname.slice(3)}`]) {
+    await adminPhone.goto(`${BASE}${path}`);
+    await adminPhone.waitForLoadState("networkidle");
+    check(await adminPhone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `M6 ${path} fits 390 px for the admin`);
+  }
+  await adminPhone.context().close();
 
   // ---- Deactivation ----------------------------------------------------------------------------------
   // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the

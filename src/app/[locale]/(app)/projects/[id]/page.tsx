@@ -76,7 +76,7 @@ async function ProjectDetail({ params }: Pick<PageProps<"/[locale]/projects/[id]
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card title={t("brief")}>
-            <p className="text-sm whitespace-pre-line text-slate-700">{project.brief || <span className="text-slate-400">{t("noBrief")}</span>}</p>
+            <p className="text-sm whitespace-pre-line text-slate-700">{project.brief || <span className="text-slate-500">{t("noBrief")}</span>}</p>
           </Card>
 
           <Card title={tasksT("title")} bodyClassName="p-0">

@@ -86,11 +86,12 @@ async function TeamAdmin() {
         <p className="mt-3 text-xs text-slate-500">{t("inviteHint")}</p>
       </Card>
 
+      {/* The scroll wrapper is `relative` so the sr-only header label (absolutely positioned) stays inside it on phones. */}
       <Card title={t("invitationsTitle")} bodyClassName="p-0">
         {(invitations ?? []).length === 0 ? (
           <p className="p-5 text-sm text-slate-500">{t("noInvitations")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
                 <tr>

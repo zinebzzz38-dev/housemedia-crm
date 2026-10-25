@@ -148,7 +148,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card title={t("brief")}>
-            <p className="text-sm whitespace-pre-line text-slate-700">{task.brief || <span className="text-slate-400">{t("noBrief")}</span>}</p>
+            <p className="text-sm whitespace-pre-line text-slate-700">{task.brief || <span className="text-slate-500">{t("noBrief")}</span>}</p>
           </Card>
 
           {finalLinks.length > 0 && (
@@ -188,7 +188,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
                         {link.label || link.url}
                         <ExternalLink aria-hidden className="size-3 shrink-0" />
                       </a>
-                      <span className="block text-xs text-slate-400">{personLabel(link.adder as Person)} · {format.dateTime(new Date(link.added_at), { dateStyle: "medium" })}</span>
+                      <span className="block text-xs text-slate-500">{personLabel(link.adder as Person)} · {format.dateTime(new Date(link.added_at), { dateStyle: "medium" })}</span>
                     </span>
                     {canEdit && (
                       <ActionForm action={removeTaskLink}>
@@ -240,7 +240,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
                     <span aria-hidden className="absolute -start-[1.3rem] top-1.5 size-2 rounded-full bg-slate-300" />
                     <p className="text-sm text-slate-900"><span className="font-medium">{personLabel(e.actor as Person)}</span> {describe(e)}</p>
                     {e.body && <p className="mt-0.5 text-sm whitespace-pre-line text-slate-600">{e.body}</p>}
-                    <p className="mt-0.5 text-xs text-slate-400">{format.dateTime(new Date(e.created_at), { dateStyle: "medium", timeStyle: "short" })}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{format.dateTime(new Date(e.created_at), { dateStyle: "medium", timeStyle: "short" })}</p>
                   </li>
                 ))}
               </ol>

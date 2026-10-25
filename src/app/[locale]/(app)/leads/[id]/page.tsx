@@ -347,7 +347,7 @@ function Detail({ label, value, wide, small }: { label: string; value: React.Rea
   return (
     <div className={wide ? "sm:col-span-2" : undefined}>
       <dt className={`font-medium text-slate-500 ${small ? "text-xs" : "text-xs"}`}>{label}</dt>
-      <dd className={`mt-0.5 ${small ? "text-slate-700" : "text-slate-900"}`}>{value || <span className="text-slate-400">—</span>}</dd>
+      <dd className={`mt-0.5 ${small ? "text-slate-700" : "text-slate-900"}`}>{value || <span className="text-slate-500">—</span>}</dd>
     </div>
   );
 }
@@ -436,7 +436,7 @@ async function Timeline({ activities, names }: { activities: ActivityRow[]; name
             <span className="font-medium">{personLabel(a.actor as Person)}</span> {describe(a)}
           </p>
           {a.body && <p className="mt-0.5 text-sm whitespace-pre-line text-slate-600">{a.body}</p>}
-          <p className="mt-0.5 text-xs text-slate-400">{format.dateTime(new Date(a.created_at), { dateStyle: "medium", timeStyle: "short" })}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{format.dateTime(new Date(a.created_at), { dateStyle: "medium", timeStyle: "short" })}</p>
         </li>
       ))}
     </ol>

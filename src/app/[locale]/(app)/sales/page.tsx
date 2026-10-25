@@ -188,7 +188,7 @@ async function DashboardContent() {
                     {t(`activityKinds.${a.kind}`)}
                     {a.lead && <> · <Link href={`/leads/${a.lead.id}`} className="text-brand-700 hover:underline">{a.lead.company_name}</Link></>}
                   </p>
-                  <p className="text-xs text-slate-400">{format.relativeTime(new Date(a.created_at), now)}</p>
+                  <p className="text-xs text-slate-500">{format.relativeTime(new Date(a.created_at), now)}</p>
                 </li>
               ))}
             </ul>

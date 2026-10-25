@@ -84,7 +84,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
       </div>
       {failed && <div className="mb-4"><Alert>{t("loadError")}</Alert></div>}
 
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
         <ol className="flex min-w-max gap-3">
           {columns.map(({ stage, result }) => {
             const leads = result.data ?? [];
@@ -99,7 +99,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
                 </h2>
                 <ul className="flex min-h-40 flex-col gap-2 px-2 pb-2">
                   {leads.length === 0 && (
-                    <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-slate-300 py-8 text-xs text-slate-400">
+                    <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-slate-300 py-8 text-xs text-slate-500">
                       {t("columnEmpty")}
                     </li>
                   )}

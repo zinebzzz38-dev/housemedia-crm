@@ -29,3 +29,11 @@ body {
   background: var(--color-slate-50);
   color: var(--color-slate-900);
 }
+
+/* Grid items default to min-width: auto, so one long unbreakable value (a URL, a nowrap title, a wide table) would
+   widen the whole page on a phone. Let them shrink; overflow-x-auto wrappers and `truncate` then work as intended. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}

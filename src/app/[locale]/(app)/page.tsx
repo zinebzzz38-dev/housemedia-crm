@@ -55,6 +55,10 @@ const TASK_COLUMNS = `id, title, status, due_date, blocked_reason, changes_sourc
   assignee:profiles!tasks_assigned_to_fkey(full_name, email),
   project:projects(id, name, client:clients(id, name))`;
 
+// Display limits (design 08 §8). The headings show the true totals, and a note says when a list is cut.
+const MY_TASKS_LIMIT = 200;
+const QUEUE_LIMIT = 50;
+
 const GROUPS = ["overdue", "blocked", "changesRequested", "dueThisWeek", "later"] as const;
 type Group = (typeof GROUPS)[number];
 
@@ -82,16 +86,16 @@ async function MyWorkContent() {
 
   // Every list is a query run as the signed-in user; RLS decides what they can see.
   const [mine, review, ready, followUps] = await Promise.all([
-    supabase.from("tasks").select(TASK_COLUMNS).eq("assigned_to", user.id).in("status", OPEN_TASK_STATUSES)
-      .order("due_date", { ascending: true, nullsFirst: false }).order("created_at").limit(200),
+    supabase.from("tasks").select(TASK_COLUMNS, { count: "exact" }).eq("assigned_to", user.id).in("status", OPEN_TASK_STATUSES)
+      .order("due_date", { ascending: true, nullsFirst: false }).order("created_at").limit(MY_TASKS_LIMIT),
     user.isAdmin
-      ? supabase.from("tasks").select(TASK_COLUMNS).in("status", ["internal_review", "client_review"])
-        .order("updated_at", { ascending: true }).limit(50)
-      : Promise.resolve({ data: [], error: null }),
+      ? supabase.from("tasks").select(TASK_COLUMNS, { count: "exact" }).in("status", ["internal_review", "client_review"])
+        .order("updated_at", { ascending: true }).limit(QUEUE_LIMIT)
+      : Promise.resolve({ data: [], error: null, count: 0 }),
     user.isAdmin
-      ? supabase.from("tasks").select(TASK_COLUMNS).eq("status", "approved")
-        .order("approved_at", { ascending: true }).limit(50)
-      : Promise.resolve({ data: [], error: null }),
+      ? supabase.from("tasks").select(TASK_COLUMNS, { count: "exact" }).eq("status", "approved")
+        .order("approved_at", { ascending: true }).limit(QUEUE_LIMIT)
+      : Promise.resolve({ data: [], error: null, count: 0 }),
     supabase.from("follow_ups").select("id, title, due_at, lead:leads(id, company_name)")
       .eq("assigned_to", user.id).in("status", ["pending", "in_progress"]).order("due_at").limit(8),
   ]);
@@ -109,16 +113,18 @@ async function MyWorkContent() {
 
       {user.isAdmin && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card title={<span className="inline-flex items-center gap-1.5"><Inbox aria-hidden className="size-4 text-slate-400" />{t("waitingForMe", { count: reviewTasks.length })}</span>}>
+          <Card title={<span className="inline-flex items-center gap-1.5"><Inbox aria-hidden className="size-4 text-slate-400" />{t("waitingForMe", { count: review.count ?? reviewTasks.length })}</span>}>
             <TaskList tasks={reviewTasks} today={today} showAssignee empty={t("waitingEmpty")} />
+            <Truncated shown={reviewTasks.length} total={review.count} />
           </Card>
-          <Card title={<span className="inline-flex items-center gap-1.5"><PackageCheck aria-hidden className="size-4 text-slate-400" />{t("readyToDeliver", { count: readyTasks.length })}</span>}>
+          <Card title={<span className="inline-flex items-center gap-1.5"><PackageCheck aria-hidden className="size-4 text-slate-400" />{t("readyToDeliver", { count: ready.count ?? readyTasks.length })}</span>}>
             <TaskList tasks={readyTasks} today={today} showAssignee empty={t("readyEmpty")} />
+            <Truncated shown={readyTasks.length} total={ready.count} />
           </Card>
         </div>
       )}
 
-      <Card title={<span className="inline-flex items-center gap-1.5"><ClipboardList aria-hidden className="size-4 text-slate-400" />{t("myTasks", { count: myTasks.length })}</span>}>
+      <Card title={<span className="inline-flex items-center gap-1.5"><ClipboardList aria-hidden className="size-4 text-slate-400" />{t("myTasks", { count: mine.count ?? myTasks.length })}</span>}>
         {myTasks.length === 0 ? (
           <p className="text-sm text-slate-500">{t("noTasks")}</p>
         ) : (
@@ -131,6 +137,7 @@ async function MyWorkContent() {
                 <TaskList tasks={grouped.get(g)!} today={today} empty="" />
               </section>
             ))}
+            <Truncated shown={myTasks.length} total={mine.count} />
           </div>
         )}
       </Card>
@@ -155,6 +162,12 @@ async function MyWorkContent() {
       </Card>
     </div>
   );
+}
+
+async function Truncated({ shown, total }: { shown: number; total: number | null }) {
+  if (total === null || total <= shown) return null;
+  const t = await getTranslations("MyWork");
+  return <p className="mt-3 text-xs text-slate-500">{t("truncated", { shown, total })}</p>;
 }
 
 async function TaskList({ tasks, today, showAssignee = false, empty }: { tasks: TaskRow[]; today: string; showAssignee?: boolean; empty: string }) {

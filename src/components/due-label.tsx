@@ -5,7 +5,7 @@ import { todayRange } from "@/lib/time";
 /** A due date with an overdue / today indicator (computed in the team's time zone). */
 export async function DueLabel({ iso, now, done = false }: { iso: string | null; now: Date; done?: boolean }) {
   const [format, t] = await Promise.all([getFormatter(), getTranslations("FollowUps")]);
-  if (!iso) return <span className="text-slate-400">—</span>;
+  if (!iso) return <span className="text-slate-500">—</span>;
 
   const due = new Date(iso);
   const { start, end } = todayRange(now);

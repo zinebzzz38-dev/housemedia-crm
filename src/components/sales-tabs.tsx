@@ -21,7 +21,7 @@ function CurrentSalesTabs() {
   if (!salesSections.some((s) => isActivePath(pathname, s.href))) return null;
 
   return (
-    <nav aria-label={t("salesSections")} className="-mx-4 mb-6 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+    <nav aria-label={t("salesSections")} className="relative -mx-4 mb-6 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max gap-1">
         {salesSections.map(({ href, labelKey, icon: Icon }) => {
           const active = isActivePath(pathname, href);

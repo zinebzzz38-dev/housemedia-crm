@@ -68,7 +68,7 @@ export function Card({
   bodyClassName?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-slate-200 bg-white ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
           {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}

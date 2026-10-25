@@ -794,6 +794,14 @@
     "myFollowUps": "My open follow-ups",
     "noFollowUps": "You have no open follow-ups.",
     "viewAll": "View all",
-    "due": "Due {date}"
+    "due": "Due {date}",
+    "truncated": "Showing {shown} of {total}. Finish or deliver some tasks to see the rest here, or open them from their project."
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "description": "This page could not be loaded. It is usually temporary: try again, or go back to My Work. Nothing you saved earlier is lost.",
+    "retry": "Try again",
+    "home": "Go to My Work",
+    "reference": "Reference: {digest}"
   }
 }
