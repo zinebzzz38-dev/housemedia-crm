@@ -118,4 +118,4 @@ allow-list, which must contain only the production domain (`ENVIRONMENT_CONFIGUR
 | `8960606` | Security hardening: password reset, headers, fail-closed proxy, API security probe |
 | `8dbbd3a` | Migration safety: upgrade test, rollback rehearsal, task-action races |
 | `3d21948` | UX hardening: error pages, mobile overflow, contrast, honest My Work counts |
-| (next) | Clients list count, backup verifier, release documentation |
+| `112a283` | Clients list count, backup verifier, release documentation |
