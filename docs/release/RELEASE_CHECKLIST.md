@@ -9,7 +9,8 @@ Details for each step are in `DEPLOYMENT_RUNBOOK.md` (section numbers in bracket
 - [ ] **Admin** Has read the readiness report's limitations and approves going ahead.
 - [ ] **Admin** Has chosen the host and the domain; HTTPS works on the domain.
 - [ ] **Admin** Has a custom SMTP account for the app's emails (invitations, password resets).
-- [ ] **Dev + Admin** Decided whether to use a staging project first (recommended; may cost money). [§5]
+- [ ] **Dev + Admin** Staging passed according to `STAGING_LAUNCH_PLAN.md` §15 (approval A6), or the owner has
+      explicitly accepted launching without staging. [§5]
 
 ## Release (one sitting, Dev with Admin available)
 

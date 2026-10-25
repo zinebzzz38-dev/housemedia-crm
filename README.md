@@ -17,11 +17,12 @@ Everything has been verified against **Supabase Local** only. Nothing has been p
 **Releasing:** start with [docs/release/RELEASE_CHECKLIST.md](docs/release/RELEASE_CHECKLIST.md). The release package also
 contains the [readiness report](docs/release/PRODUCTION_READINESS_REPORT.md), [deployment runbook](docs/release/DEPLOYMENT_RUNBOOK.md),
 [environment configuration](docs/release/ENVIRONMENT_CONFIGURATION.md), [backup and recovery](docs/release/BACKUP_AND_RECOVERY.md)
-and the [team guide](docs/release/TEAM_USER_GUIDE.md).
+and the [team guide](docs/release/TEAM_USER_GUIDE.md). The next step is the
+[staging launch plan](docs/release/STAGING_LAUNCH_PLAN.md).
 
 ## Requirements
 
-- Node.js 20 or newer (developed on Node 24), npm
+- Node.js 20.9 or newer (required by Next.js 16; developed on Node 24), npm
 - Docker Desktop and the Supabase CLI (installed as a dev dependency: `npx supabase`)
 
 ## Run locally (Supabase Local)

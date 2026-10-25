@@ -36,10 +36,11 @@ Test-only variables (never needed in production): `E2E_BASE_URL` (default `http:
 
 ## 2. Hosting requirements
 
-The repository contains no hosting configuration (no Vercel, Docker or CI files), so the host is still to be chosen.
+The repository contains no hosting configuration (no Vercel, Docker or CI files). The recommended host (Vercel Pro) and
+the reasons are in `STAGING_LAUNCH_PLAN.md` §1.
 Any host that runs a Next.js 16 Node.js server works:
 
-* Node.js **20 or newer** (developed and tested on Node 24); `npm ci && npm run build`, then `npm start`.
+* Node.js **20.9 or newer** (Next.js 16 requirement, declared in `package.json` `engines`; developed and tested on Node 24); `npm ci && npm run build`, then `npm start`.
 * **HTTPS** with a fixed public domain (the security headers include HSTS, which browsers apply only over HTTPS).
 * If a proxy or CDN sits in front, it must pass the real host in `Host` or `X-Forwarded-Host` and the scheme in
   `X-Forwarded-Proto`. Invitation links are built from these headers (and then checked by Supabase against the

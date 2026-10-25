@@ -14,7 +14,7 @@ project (which migrations it has, whether the first admin exists) is **unknown**
 
 ## 0. Prerequisites
 
-* Node.js ≥ 20, npm, Docker Desktop, Git; this repository at the release commit (`git log -1`).
+* Node.js ≥ 20.9, npm, Docker Desktop, Git; this repository at the release commit (`git log -1`).
 * Access to the Supabase project (Dashboard role that can change Auth settings and run SQL) and a Supabase access
   token for the CLI (`npx supabase login`).
 * The chosen host for the Next.js app (see `ENVIRONMENT_CONFIGURATION.md` §2) and the production domain with HTTPS.
@@ -78,14 +78,17 @@ migration.**
 
 ## 5. Staging (strongly recommended before production)
 
+The detailed, executable version of this section is `STAGING_LAUNCH_PLAN.md`.
+
 There is no staging environment today. To create one, which needs the product owner's approval because it may add a
 project to the Supabase organisation and possibly cost money:
 
 1. 🔴 Create a separate Supabase project ("housemedia-staging"); configure Auth exactly as in
    `ENVIRONMENT_CONFIGURATION.md` §3 with the staging domain or preview URL.
 2. 🔴 `npx supabase link --project-ref <staging-ref>` then `npx supabase db push` (all 15 migrations).
-3. 🔴 If a copy of production data is wanted for an upgrade rehearsal, restore the step-4 backup **into staging only**,
-   push only the missing migrations, and compare counts. Staging then contains real client data: restrict access.
+3. 🔴 Rehearse the upgrade with **synthetic data only**: push the 12 pre-delivery migrations from commit `9f1febb`,
+   add test data, then push the delivery migrations (`STAGING_LAUNCH_PLAN.md` §6.5). Do not restore production backups
+   into staging: they contain real client contact data.
 4. 🔴 Deploy the app to a preview URL with the staging variables; run the smoke tests in step 9 there.
 5. Re-link the CLI to production (`npx supabase link --project-ref <prod-ref>`) and confirm with
    `npx supabase migration list` that you are looking at production before step 6.
