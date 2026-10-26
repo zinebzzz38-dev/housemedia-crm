@@ -297,7 +297,7 @@ async function TaskDetail({ params }: Pick<PageProps<"/[locale]/tasks/[id]">, "p
 
       {/* Mobile: the actions sit below the brief and history, so keep a shortcut to them on screen (design 08 §8). */}
       {actions.length > 0 && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-slate-200 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
           <p className="min-w-0 truncate text-sm text-slate-600">{t(`waiting.${task.status}`)}</p>
           <a href="#next-step" className={`${buttonStyles.primary} shrink-0`}>{t("nextStep")}</a>
         </div>

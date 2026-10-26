@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getDirection, routing } from "@/i18n/routing";
+import { themeInitScript } from "@/lib/theme";
 import "../globals.css";
 
 const inter = Inter({
@@ -39,11 +40,17 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
 
   return (
+    // suppressHydrationWarning: the inline theme script sets data-theme on <html> before React hydrates.
     <html
+      suppressHydrationWarning
       lang={locale}
       dir={getDirection(locale)}
       className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}
     >
+      <head>
+        {/* Sets the light/dark theme before the first paint (no flash of the wrong theme). */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full font-sans">
         <NextIntlClientProvider>
           {children}

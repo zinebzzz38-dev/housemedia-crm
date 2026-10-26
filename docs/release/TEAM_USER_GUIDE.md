@@ -1,7 +1,8 @@
 # HouseMedia CRM — team guide
 
 For the administrator (agency manager), the graphic designer and the video editor. The app is in English and Arabic:
-switch with the language button at the top (English / العربية).
+switch with the language button at the top (English / العربية). Light or dark: the sun/moon button at the top, or
+**Settings → Appearance** (Light, Dark, or System to follow your device). The choice is remembered in each browser.
 
 ## Who can do what
 

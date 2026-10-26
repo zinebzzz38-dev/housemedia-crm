@@ -87,7 +87,7 @@ export function ConfirmSubmit({
       </button>
       <dialog
         ref={dialogRef}
-        className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40"
+        className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-slate-200 bg-surface p-0 shadow-xl backdrop:bg-backdrop"
       >
         <div className="p-5">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>

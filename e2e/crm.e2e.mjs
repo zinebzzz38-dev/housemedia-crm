@@ -462,6 +462,11 @@ try {
   check(await noSideScroll(), "M1 My Work fits a 390 px screen without horizontal scrolling");
   await phone.getByRole("button", { name: "Open menu" }).click();
   check(await appears(phone.getByRole("link", { name: "Sales" }).last()), "M2 the mobile menu opens with the navigation");
+  const drawer = await phone.getByRole("dialog").evaluate((d) => {
+    const panel = d.lastElementChild.getBoundingClientRect();
+    return { coversScreen: d.getBoundingClientRect().height >= window.innerHeight - 1, panelHeight: Math.round(panel.height) };
+  });
+  check(drawer.coversScreen && drawer.panelHeight >= 844 - 1, "M2b the mobile menu covers the whole screen (not trapped in the header)", drawer);
   await phone.keyboard.press("Escape");
   await phone.goto(taskUrl);
   await appears(phone.getByRole("heading", { level: 1, name: TASK }));
@@ -485,6 +490,81 @@ try {
     check(await adminPhone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `M6 ${path} fits 390 px for the admin`);
   }
   await adminPhone.context().close();
+
+  // ---- Theme (light / dark / system) and logo ------------------------------------------------------------
+  const themeOf = (page) => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  const consoleProblems = [];
+  const watch = (page) => {
+    page.on("console", (m) => { if ((m.type() === "error" && !m.text().includes("404")) || /hydrat/i.test(m.text())) consoleProblems.push(m.text().slice(0, 160)); });
+    page.on("pageerror", (e) => consoleProblems.push(e.message.slice(0, 160)));
+    return page;
+  };
+  const lightFirst = watch(await (await browser.newContext({ colorScheme: "light" })).newPage());
+  await lightFirst.goto(`${BASE}/en/login`);
+  check(await themeOf(lightFirst) === "light", "TH1 a first visit with a light system preference shows the light theme", await themeOf(lightFirst));
+  const loginLogo = lightFirst.getByRole("img", { name: "House Media" }).first();
+  check(await appears(loginLogo) && await loginLogo.evaluate((img) => img.complete && img.naturalWidth > 0 && !img.src.includes("light")),
+    "TH2 the sign-in page shows the official logo (dark ink on the light theme)");
+  await lightFirst.context().close();
+
+  const darkContext = await browser.newContext({ colorScheme: "dark", storageState: await admin.context().storageState() });
+  const themed = watch(await darkContext.newPage());
+  await themed.goto(`${BASE}/en/login`);
+  check(await themeOf(themed) === "dark", "TH3 a first visit with a dark system preference shows the dark theme", await themeOf(themed));
+  await themed.goto(`${BASE}/en`);
+  const visibleLogo = themed.locator("aside img:visible").first();
+  check(await visibleLogo.evaluate((img) => img.src.includes("mark-light") && img.naturalWidth > 0),
+    "TH4 the navigation shows the logo's light ink on the dark theme");
+  // Choose Light in the header menu: applied at once, kept after reload and navigation.
+  const themeButton = themed.getByRole("button", { name: "Theme" });
+  await themeButton.click();
+  await themed.locator("header").getByText("Light", { exact: true }).click(); // the visible label, as a user does
+  check(await themeOf(themed) === "light", "TH5 choosing Light in the header switches the page immediately", await themeOf(themed));
+  await themed.keyboard.press("Escape");
+  await themed.reload();
+  check(await themeOf(themed) === "light", "TH6 the choice survives a reload (even though the system prefers dark)");
+  await themed.goto(`${BASE}/en/clients`);
+  check(await themeOf(themed) === "light", "TH7 the choice is kept when navigating");
+  // Settings and the header stay in sync.
+  await themed.goto(`${BASE}/en/settings`);
+  const settingsLight = themed.locator("main").getByRole("radio", { name: "Light" });
+  check(await settingsLight.isChecked(), "TH8 Settings shows the choice made in the header");
+  await themed.locator("main").getByText("Dark", { exact: true }).click();
+  await themeButton.click();
+  check(await themeOf(themed) === "dark" && await themed.locator("header").getByRole("radio", { name: "Dark" }).isChecked(),
+    "TH9 choosing Dark in Settings switches the page and the header menu at once");
+  // System follows the operating system, live.
+  await themed.locator("header").getByText("System", { exact: true }).click();
+  await themed.keyboard.press("Escape");
+  await themed.emulateMedia({ colorScheme: "light" });
+  const followedLight = await themed.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "light", null, { timeout: 5000 }).then(() => true, () => false);
+  await themed.emulateMedia({ colorScheme: "dark" });
+  const followedDark = await themed.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "dark", null, { timeout: 5000 }).then(() => true, () => false);
+  check(followedLight && followedDark, "TH10 System follows the operating system's light/dark switch while the page is open");
+  // Keyboard: the menu opens, focus lands on the selected choice, arrows change it, Escape closes and returns focus.
+  await themeButton.focus();
+  await themed.keyboard.press("Enter");
+  const focusedChoice = await themed.evaluate(() => document.activeElement?.getAttribute("type") === "radio" && document.activeElement?.checked);
+  await themed.keyboard.press("ArrowUp"); // System → Dark (the stored preference proves the change; both resolve to dark here)
+  const afterArrow = await themed.evaluate(() => localStorage.getItem("hm-theme"));
+  await themed.keyboard.press("Escape");
+  const focusBack = await themed.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Theme");
+  check(focusedChoice && afterArrow === "dark" && focusBack && await themed.locator("header").getByRole("radio", { name: "Dark" }).count() === 0,
+    "TH11 the theme menu works with the keyboard (focus on the choice, arrows, Escape returns focus)", { focusedChoice, afterArrow, focusBack });
+  // The choice survives sign-out and sign-in; Arabic (RTL) and the 404 page are themed too.
+  await Promise.all([themed.waitForURL(/\/en\/login$/, { timeout: 15000 }), themed.getByRole("button", { name: "Sign out" }).click()]);
+  check(await themeOf(themed) === "dark", "TH12 the theme is kept on the sign-in page after signing out");
+  await signIn(themed, ADMIN.email, ADMIN.password);
+  await themed.goto(`${BASE}/ar/does-not-exist`);
+  await themed.waitForLoadState("networkidle");
+  check(await themeOf(themed) === "dark" && await themed.evaluate(() => document.documentElement.dir) === "rtl",
+    "TH13 after signing in again, Arabic pages and the not-found page use the chosen theme", await themeOf(themed));
+  await darkContext.close();
+  const icon = await fetch(`${BASE}/icon.png`);
+  const favicon = await fetch(`${BASE}/favicon.ico`);
+  check(icon.ok && icon.headers.get("content-type") === "image/png" && favicon.ok, "TH14 the House Media app icon and favicon are served",
+    [icon.status, icon.headers.get("content-type"), favicon.status]);
+  check(consoleProblems.length === 0, "TH15 no console errors or hydration warnings while switching themes", consoleProblems);
 
   // ---- Deactivation ----------------------------------------------------------------------------------
   // The former A1 browser check (last admin cannot deactivate themselves) needs a single active admin; with the

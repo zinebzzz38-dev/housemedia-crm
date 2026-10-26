@@ -83,7 +83,7 @@ export function LeadForm({
     <form action={formAction} className="space-y-6" noValidate>
       <ActionMessage state={state} />
 
-      <fieldset className="rounded-xl border border-slate-200 bg-white p-5">
+      <fieldset className="rounded-xl border border-slate-200 bg-surface p-5">
         <legend className="px-1 text-sm font-semibold text-slate-900">{t("company")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {input("company_name", t("companyName"), { required: true })}
@@ -100,7 +100,7 @@ export function LeadForm({
         </div>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-slate-200 bg-white p-5">
+      <fieldset className="rounded-xl border border-slate-200 bg-surface p-5">
         <legend className="px-1 text-sm font-semibold text-slate-900">{t("online")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {input("website", t("website"), { ltr: true, placeholder: "example.com" })}
@@ -112,7 +112,7 @@ export function LeadForm({
         </div>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-slate-200 bg-white p-5">
+      <fieldset className="rounded-xl border border-slate-200 bg-surface p-5">
         <legend className="px-1 text-sm font-semibold text-slate-900">{t("sales")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("source")} htmlFor="source">
@@ -169,7 +169,7 @@ export function LeadForm({
       </fieldset>
 
       {mode === "create" && (
-        <fieldset className="rounded-xl border border-slate-200 bg-white p-5">
+        <fieldset className="rounded-xl border border-slate-200 bg-surface p-5">
           <legend className="px-1 text-sm font-semibold text-slate-900">{t("firstFollowUp")}</legend>
           <p className="mb-3 text-sm text-slate-500">{t("firstFollowUpHint")}</p>
           <div className="grid gap-4 sm:grid-cols-2">

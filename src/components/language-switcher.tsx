@@ -6,7 +6,7 @@ import { Suspense, useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 
 const buttonClass =
-  "inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-60";
+  "inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-60";
 
 // The current pathname is request data on dynamic routes, so the working button streams in behind a
 // boundary; the fallback looks the same but is disabled until then.

@@ -542,6 +542,10 @@
     "templates": {
       "title": "Message templates",
       "description": "Shared templates managed by admins, plus personal templates for each team member."
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Light, dark, or follow your device setting. Saved in this browser."
     }
   },
   "NotFound": {
@@ -804,5 +808,11 @@
     "retry": "Try again",
     "home": "Go to My Work",
     "reference": "Reference: {digest}"
+  },
+  "Theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

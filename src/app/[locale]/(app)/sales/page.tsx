@@ -107,7 +107,7 @@ async function DashboardContent() {
       {failed && <Alert>{t("loadError")}</Alert>}
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {metrics.map((m) => (
-          <Link key={m.label} href={m.href} className="rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-brand-200">
+          <Link key={m.label} href={m.href} className="rounded-xl border border-slate-200 bg-surface p-5 transition-colors hover:border-brand-200">
             <dt className="text-sm font-medium text-slate-500">{m.label}</dt>
             <dd className={`mt-2 text-3xl font-semibold ${m.alert ? "text-rose-600" : "text-slate-900"}`}>{m.value ?? "—"}</dd>
           </Link>

@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { SidebarNav } from "./sidebar-nav";
 
 export function MobileNav({ brand }: { brand: React.ReactNode }) {
@@ -32,14 +33,16 @@ export function MobileNav({ brand }: { brand: React.ReactNode }) {
         <Menu aria-hidden className="size-6" />
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
+      {/* Portal to <body>: the sticky header uses backdrop-blur, which makes it the containing block of fixed
+          children, so an in-place overlay would be trapped inside the 64 px header. */}
+      {open && createPortal(
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t("label")}>
           <div
-            className="absolute inset-0 bg-slate-900/40"
+            className="absolute inset-0 bg-backdrop"
             onClick={() => setOpen(false)}
           />
           {/* "start-0" puts the drawer on the left in English and on the right in Arabic. */}
-          <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85%] flex-col bg-white shadow-xl">
+          <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85%] flex-col bg-surface shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
               {brand}
               <button
@@ -55,7 +58,8 @@ export function MobileNav({ brand }: { brand: React.ReactNode }) {
               <SidebarNav onNavigate={() => setOpen(false)} />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { ChevronRight, Languages, MessageSquareText, UserCircle, UserCog, type LucideIcon } from "lucide-react";
+import { ChevronRight, Languages, MessageSquareText, SunMoon, UserCircle, UserCog, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -7,6 +7,7 @@ import { ComingSoonBadge } from "@/components/empty-state";
 import { SubmitButton } from "@/components/form-controls";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { PageHeader } from "@/components/page-header";
+import { ThemeOptions } from "@/components/theme-control";
 import { buttonStyles, inputStyles, Skeleton } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireActiveUser } from "@/lib/auth";
@@ -38,6 +39,12 @@ export default async function SettingsPage() {
               <span className="font-medium text-slate-900">{languageNames[locale as keyof typeof languageNames]}</span>
             </span>
             <LanguageSwitcher />
+          </div>
+        </SettingsCard>
+
+        <SettingsCard icon={SunMoon} title={t("appearance.title")} description={t("appearance.description")}>
+          <div className="w-full sm:w-72">
+            <ThemeOptions layout="cards" />
           </div>
         </SettingsCard>
 
@@ -85,7 +92,7 @@ function SettingsCard({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex gap-4">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
           <Icon aria-hidden className="size-5" />

@@ -74,11 +74,11 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
 
   return (
     <>
-      <div className="mb-4 inline-flex rounded-lg border border-slate-200 bg-white p-1 text-sm">
-        <Link href="/pipeline" aria-current={!mine ? "page" : undefined} className={`rounded-md px-3 py-1.5 font-medium ${!mine ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+      <div className="mb-4 inline-flex rounded-lg border border-slate-200 bg-surface p-1 text-sm">
+        <Link href="/pipeline" aria-current={!mine ? "page" : undefined} className={`rounded-md px-3 py-1.5 font-medium ${!mine ? "bg-brand-600 text-on-brand" : "text-slate-600 hover:bg-slate-100"}`}>
           {t("allLeads")}
         </Link>
-        <Link href="/pipeline?mine=1" aria-current={mine ? "page" : undefined} className={`rounded-md px-3 py-1.5 font-medium ${mine ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+        <Link href="/pipeline?mine=1" aria-current={mine ? "page" : undefined} className={`rounded-md px-3 py-1.5 font-medium ${mine ? "bg-brand-600 text-on-brand" : "text-slate-600 hover:bg-slate-100"}`}>
           {t("myLeads")}
         </Link>
       </div>
@@ -93,13 +93,13 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
                 <h2 className="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-slate-700">
                   <span aria-hidden className={`size-2 rounded-full ${stageDot[stage]}`} />
                   {stages(stage)}
-                  <span className="ms-auto rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600" aria-label={t("countLabel", { count: mine ? leads.length : Number(countFor(stage)) })}>
+                  <span className="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-slate-600" aria-label={t("countLabel", { count: mine ? leads.length : Number(countFor(stage)) })}>
                     {mine ? leads.length : Number(countFor(stage))}
                   </span>
                 </h2>
                 <ul className="flex min-h-40 flex-col gap-2 px-2 pb-2">
                   {leads.length === 0 && (
-                    <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-slate-300 py-8 text-xs text-slate-500">
+                    <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-slate-300 py-8 text-xs text-slate-600">
                       {t("columnEmpty")}
                     </li>
                   )}
@@ -107,7 +107,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
                     const closed = lead.stage === "won" || lead.stage === "lost";
                     const canMove = !closed || user.isLeadManager;
                     return (
-                      <li key={lead.id} className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
+                      <li key={lead.id} className="rounded-lg border border-slate-200 bg-surface p-3 shadow-xs">
                         <Link href={`/leads/${lead.id}`} className="text-sm font-medium text-slate-900 hover:text-brand-700 hover:underline">
                           {lead.company_name}
                         </Link>
@@ -139,7 +139,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[locale]/pipe
                   })}
                   {!mine && Number(countFor(stage)) > leads.length && (
                     <li>
-                      <Link href={`/leads?stage=${stage}`} className="block rounded-lg px-2 py-1.5 text-center text-xs font-medium text-brand-700 hover:bg-white">
+                      <Link href={`/leads?stage=${stage}`} className="block rounded-lg px-2 py-1.5 text-center text-xs font-medium text-brand-700 hover:bg-surface">
                         {t("viewAll", { count: Number(countFor(stage)) })}
                       </Link>
                     </li>

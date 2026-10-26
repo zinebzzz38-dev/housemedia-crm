@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function SetPasswordPage() {
   const t = useTranslations("Auth");
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <div className="rounded-xl border border-slate-200 bg-surface p-6 shadow-xs sm:p-8">
       <h1 className="text-xl font-semibold text-slate-900">{t("setPasswordTitle")}</h1>
       <p className="mt-1 text-sm text-slate-500">{t("setPasswordDescription")}</p>
       <SetPasswordForm />

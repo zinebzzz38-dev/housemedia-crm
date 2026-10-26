@@ -12,7 +12,7 @@ export function EmptyState({
   badge?: string;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
         <Icon aria-hidden className="size-6" />
       </span>
@@ -54,7 +54,7 @@ export function DisabledAction({
       type="button"
       disabled
       title={hint}
-      className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white opacity-50"
+      className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-on-brand opacity-50"
     >
       <Icon aria-hidden className="size-4" />
       {label}

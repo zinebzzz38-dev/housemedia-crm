@@ -32,7 +32,7 @@ async function AccountStatus() {
   const pending = user?.status === "pending";
   const Icon = pending ? Clock : UserX;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-xs sm:p-8">
+    <div className="rounded-xl border border-slate-200 bg-surface p-6 text-center shadow-xs sm:p-8">
       <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
         <Icon aria-hidden className="size-6" />
       </span>

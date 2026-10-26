@@ -129,6 +129,20 @@ supabase/
 e2e/                      Browser end-to-end test
 ```
 
+## Themes and branding
+
+- **Light, dark and system themes.** The preference is stored in the browser (`localStorage` key `hm-theme`), never in
+  the database. `<html data-theme="light|dark">` is set before the first paint by the inline script from
+  `src/lib/theme.ts`; the header menu and Settings → Appearance share one store (`src/components/theme-control.tsx`).
+- **Colours are tokens.** Components keep using Tailwind's `slate-*`, `brand-*` and status colours; the dark theme
+  re-points those CSS variables in `src/app/globals.css`. Never use `white`/`black` for surfaces or text: use
+  `bg-surface` (cards, panels, dialogs), `bg-field` (inputs), `text-on-brand` (text on `bg-brand-600`) and
+  `bg-backdrop` (overlays). Use `dark:` only for a deliberate exception.
+- **Logo.** The official logo as supplied is `public/brand/LOGO.JPG.jpg` (kept unchanged). `npm run brand:assets`
+  derives the transparent light/dark-ink files in `public/brand/` and the app icons (`src/app/icon.png`,
+  `apple-icon.png`, `favicon.ico`). Use the `HouseMediaLogo` component (`src/components/house-media-logo.tsx`)
+  wherever the logo is shown.
+
 ## Languages and RTL
 
 - English is the default. The browser language is deliberately ignored; Arabic is shown only when chosen.

@@ -82,7 +82,7 @@ async function LeadsResults({ searchParams }: { searchParams: PageProps<"/[local
           <p className="mb-2 text-xs text-slate-500" aria-live="polite">
             {t("resultCount", { count: result.count })}
           </p>
-          <div className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="relative overflow-x-auto rounded-xl border border-slate-200 bg-surface">
             <table className="w-full min-w-[56rem] text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
                 <tr>

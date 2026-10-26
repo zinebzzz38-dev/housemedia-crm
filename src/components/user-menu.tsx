@@ -18,7 +18,7 @@ export async function UserMenu() {
       <form action={signOut}>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-surface px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50"
         >
           <LogOut aria-hidden className="size-4 text-slate-500 rtl:rotate-180" />
           <span className="sr-only sm:not-sr-only">{t("signOut")}</span>

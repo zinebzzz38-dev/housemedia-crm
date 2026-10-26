@@ -90,7 +90,7 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/[locale]
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((c) => (
             <li key={c.id}>
-              <Link href={`/clients/${c.id}`} className="block h-full rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-200">
+              <Link href={`/clients/${c.id}`} className="block h-full rounded-xl border border-slate-200 bg-surface p-4 hover:border-brand-200">
                 <p className="font-medium text-slate-900">{c.name}</p>
                 <p className="mt-0.5 text-sm text-slate-500">{[c.city, countryName(c.country_code, locale)].filter(Boolean).join(" · ") || "—"}</p>
                 <div className="mt-2 flex flex-wrap gap-1">

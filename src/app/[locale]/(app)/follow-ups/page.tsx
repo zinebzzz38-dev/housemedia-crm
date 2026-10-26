@@ -100,21 +100,21 @@ async function FollowUpsView({ searchParams }: { searchParams: PageProps<"/[loca
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <nav aria-label={t("viewsLabel")} className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 text-sm">
+        <nav aria-label={t("viewsLabel")} className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-surface p-1 text-sm">
           {VIEWS.map((v) => (
             <Link key={v} href={hrefWith({ view: v === "open" ? null : v })} aria-current={view === v ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 font-medium ${view === v ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+              className={`rounded-md px-3 py-1.5 font-medium ${view === v ? "bg-brand-600 text-on-brand" : "text-slate-600 hover:bg-slate-100"}`}>
               {t(`views.${v}`)}
             </Link>
           ))}
         </nav>
-        <nav aria-label={t("scopeLabel")} className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-sm">
+        <nav aria-label={t("scopeLabel")} className="inline-flex rounded-lg border border-slate-200 bg-surface p-1 text-sm">
           <Link href={hrefWith({ scope: null })} aria-current={!everyone ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 font-medium ${!everyone ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+            className={`rounded-md px-3 py-1.5 font-medium ${!everyone ? "bg-slate-800 text-slate-50 dark:bg-slate-300 dark:text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}>
             {t("scopeMine")}
           </Link>
           <Link href={hrefWith({ scope: "all" })} aria-current={everyone ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 font-medium ${everyone ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+            className={`rounded-md px-3 py-1.5 font-medium ${everyone ? "bg-slate-800 text-slate-50 dark:bg-slate-300 dark:text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}>
             {t("scopeAll")}
           </Link>
         </nav>
