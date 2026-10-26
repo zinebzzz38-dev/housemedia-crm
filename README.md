@@ -18,7 +18,8 @@ Everything has been verified against **Supabase Local** only. Nothing has been p
 contains the [readiness report](docs/release/PRODUCTION_READINESS_REPORT.md), [deployment runbook](docs/release/DEPLOYMENT_RUNBOOK.md),
 [environment configuration](docs/release/ENVIRONMENT_CONFIGURATION.md), [backup and recovery](docs/release/BACKUP_AND_RECOVERY.md)
 and the [team guide](docs/release/TEAM_USER_GUIDE.md). The next step is the
-[staging launch plan](docs/release/STAGING_LAUNCH_PLAN.md).
+[staging launch plan](docs/release/STAGING_LAUNCH_PLAN.md); the free-plan variant (Netlify Free, Supabase Free, Resend
+Free) with the backup and restore procedure is the [free launch plan](docs/release/FREE_LAUNCH_PLAN.md).
 
 ## Requirements
 
@@ -79,6 +80,8 @@ acts as the signed-in user under RLS) and `admin.ts` (server-only, used solely t
 | `npm run test:e2e:app` | Browser end-to-end test (installed Microsoft Edge; `E2E_BROWSER_CHANNEL=chrome` for Chrome) — needs `npm run start:local` running |
 | `npm run test:e2e:security` | Real-API attack probe: anonymous, member and deactivated-token attempts on roles, private client data and other people's work |
 | `npm run test:e2e:delivery-api` | Real-API checks of clients, projects, tasks and the review / delivery flow on Supabase Local |
+| `npm run backup -- --out <folder>` | Backup of a Supabase database (`SUPABASE_DB_URL` in the environment, or `--local`): data, schema, migration history, full archive, manifest; keeps 8 |
+| `npm run backup:drill [-- --data <data.sql>]` | Restores a backup into a throwaway local Supabase stack and proves it (row-for-row, auth triggers, RLS, sign-in), then deletes it |
 | `npm run backup:verify -- <file>` | Checks that a `pg_dump -Fc` backup is readable and contains every CRM table (read-only) |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the local schema |
 

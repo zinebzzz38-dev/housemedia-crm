@@ -1,0 +1,7 @@
+# Netlify build settings. Next.js is detected automatically and deployed with Netlify's OpenNext adapter
+# (@netlify/plugin-nextjs), which Netlify installs and keeps up to date itself: do not add or pin it here.
+# Node.js version: .nvmrc (24, the version all local tests run on). Environment variables are set in the Netlify UI
+# (see docs/release/FREE_LAUNCH_PLAN.md); none belong in this file.
+[build]
+  command = "npm run build"
+  publish = ".next"

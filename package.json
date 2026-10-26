@@ -24,7 +24,9 @@
     "test:e2e:security": "node e2e/security-api.e2e.mjs",
     "test:db:upgrade": "node supabase/tests/scratch/upgrade.e2e.mjs",
     "backup:verify": "node scripts/verify-backup.mjs",
-    "brand:assets": "node scripts/brand-assets.mjs"
+    "brand:assets": "node scripts/brand-assets.mjs",
+    "backup:drill": "node scripts/restore-drill.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

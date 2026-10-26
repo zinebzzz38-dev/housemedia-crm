@@ -47,3 +47,6 @@ next-env.d.ts
 # database backups (contain client contact data and password hashes) — never commit
 /backups/
 *.dump
+
+# netlify CLI local state and build output
+.netlify

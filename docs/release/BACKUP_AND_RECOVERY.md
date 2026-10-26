@@ -15,37 +15,38 @@ All business data lives in the Supabase Postgres database:
 The application server stores nothing; redeploying it never loses data. Files are not uploaded to the CRM (final
 deliveries are links), so there is no storage bucket to back up.
 
-## 2. Taking a backup (before every migration or release)
+## 2. Taking a backup (before every migration or release, and on a schedule)
 
-Remote action: reads the production database. Use the connection string from Dashboard → **Connect** (session
-pooler or direct connection) with the database password; keep both out of shell history and files that are shared.
+Remote action: reads the production database. Use the Session pooler connection string from Dashboard → **Connect**
+with the database password; it goes into an environment variable for one session and is never printed.
 
-```bash
-# PowerShell: $env:DB_URL = "<connection string>"    bash: read -rs DB_URL; export DB_URL
-docker run --rm -e DB_URL -v "$PWD/backups:/backups" public.ecr.aws/supabase/postgres:17.11.0.002 \
-  sh -c 'pg_dump "$DB_URL" --format=custom --no-owner --file=/backups/housemedia-$(date +%Y%m%d-%H%M).dump'
+```powershell
+$env:SUPABASE_DB_URL = Read-Host -MaskInput "Session pooler connection string"
+npm run backup -- --out D:\HouseMediaBackups      # data.sql, schema.sql, history.sql, full.dump, manifest.json; keeps 8
+Remove-Item Env:SUPABASE_DB_URL
 ```
 
-* `--format=custom` produces one compressed archive with schema, data and the `auth` schema (accounts).
-* The image above is the one Supabase Local uses (PostgreSQL 17). `pg_dump` must not be older than the server.
-* Also check Dashboard → Database → **Backups** for the backups your plan provides, and note the time of the latest one.
-  A manual `pg_dump` immediately before the change is still required: it is the one you can restore from yourself.
-* `backups/` and `*.dump` are git-ignored. Move the file to encrypted storage afterwards: it contains client contact
-  details and password hashes, so treat it as confidential.
+* `data.sql` (Supabase's documented data-only dump, incl. `auth.users`) is what a restore loads; the schema comes from
+  the repository's migrations. `schema.sql` is kept for reference only: the standard schema dump **excludes the
+  `auth` schema and therefore the app's triggers on `auth.users`** — restoring from it would break invitations.
+* `full.dump` is an independent `pg_dump` custom archive of the whole database (second copy).
+* Paid plans also have Dashboard → Database → **Backups**; **Supabase Free has none**, so these files are the only
+  recovery point there.
+* Backups are refused inside the repository (except the git-ignored `backups/`). Keep them on encrypted storage: they
+  contain client contact details and password hashes.
 
 ## 3. Verifying the backup is usable
 
 ```bash
-npm run backup:verify -- backups/housemedia-<timestamp>.dump
+npm run backup:verify -- D:\HouseMediaBackups\housemedia-<UTC>\full.dump     # archive readable and complete
+npm run backup:drill -- --data D:\HouseMediaBackups\housemedia-<UTC>\data.sql # actually restores it, isolated
 ```
 
-`scripts/verify-backup.mjs` opens the archive with `pg_restore --list` (read-only, no database connection) and checks
-that it contains the data of every CRM table and of `auth.users`. It reports whether the delivery tables are present
-(they are absent in a backup taken before the delivery migrations; that is expected). Exit code 1 means **do not
-proceed**. Tested on a dump of Supabase Local (passes) and on a corrupt file (refused).
-
-For extra assurance, restore it into a scratch project or a throwaway local container and compare row counts
-(`select count(*) from public.leads`, `auth.users`, …) with production.
+`backup:verify` only proves the archive opens and contains every CRM table and `auth.users` (`pg_restore --list`, no
+database). **It does not prove a restore works.** `backup:drill` does: it restores the data into a throwaway local
+Supabase stack built from the migrations and checks row-for-row equality, the auth triggers, RLS, migration history and
+a fresh sign-up, then deletes everything. Proven locally (`FREE_LAUNCH_PLAN.md` §13); run it once on the first
+production backup and then monthly. The full strategy and the real-recovery commands are in `FREE_LAUNCH_PLAN.md` §6.
 
 ## 4. Recovering from a failed migration
 
@@ -59,8 +60,8 @@ The delivery migrations were rehearsed on a populated copy (`npm run test:db:upg
 
 If the migrations succeeded but the release must be undone:
 
-1. **Nothing was entered in the new screens yet** → restore the backup from §2 (Dashboard restore, or `pg_restore`
-   into the project with Supabase's restore guidance), or run the rollback script below.
+1. **Nothing was entered in the new screens yet** → run the rollback script below, or restore the §2 backup into a
+   **new** project (`FREE_LAUNCH_PLAN.md` §6: migrations at the backup's level from `manifest.json`, then `data.sql`).
 2. **Clients, projects or tasks were already entered** → prefer fixing forward (a new migration or an app fix).
    Rolling back deletes that work.
 
